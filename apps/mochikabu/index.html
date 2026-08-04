@@ -1224,6 +1224,27 @@
     .scenario-inner { flex-wrap: wrap; }
     .scenario-name-input { width: 100%; margin-top: 8px; }
   }
+
+  /* スライダー入力（iPad・スマホ向け）*/
+  input[type=range].rng{-webkit-appearance:none;appearance:none;width:100%;height:30px;
+    margin:8px 0 2px;background:transparent;cursor:pointer;display:block}
+  input[type=range].rng::-webkit-slider-runnable-track{height:6px;border-radius:999px;background:#ebe0ca}
+  input[type=range].rng::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:26px;height:26px;
+    margin-top:-10px;border-radius:50%;background:#4a6585;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.3)}
+  input[type=range].rng::-moz-range-track{height:6px;border-radius:999px;background:#ebe0ca}
+  input[type=range].rng::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:#4a6585;
+    border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.3)}
+  input[type=range].rng:focus{outline:none}
+  input[type=range].rng:focus::-webkit-slider-thumb{box-shadow:0 0 0 4px rgba(74,101,133,.25)}
+  /* .field-row はグリッド(1fr auto)なので、スライダーは行内で全幅に広げる */
+  .field-row > input[type=range].rng{grid-column:1 / -1}
+  .rng-hint{display:flex;justify-content:space-between;font-size:10.5px;color:#aa9d8e;margin-bottom:2px}
+  @media(max-width:820px){
+    input[type=range].rng{height:38px}
+    input[type=range].rng::-webkit-slider-thumb{width:30px;height:30px;margin-top:-12px}
+    input[type=range].rng::-moz-range-thumb{width:30px;height:30px}
+  }
+  @media print{ input[type=range].rng, .rng-hint{display:none!important} }
 </style>
 </head>
 <body class="mode-simple">
@@ -1902,6 +1923,80 @@ function fmt(n, digits = 0) {
   });
 }
 
+/* ===== スライダー入力（iPad・スマホ向け）=========================
+   SLIDER_FIELDS に登録した数値入力欄の直後にスライダーを自動生成し、双方向同期する。
+   ・数値欄が常に「正」。スライダーは補助（上限を超える値も数値欄からは入力できる）
+   ・スライダー操作時は数値欄に input/change を発火させ、既存の再計算をそのまま動かす
+   ・本アプリの入力欄は id ではなく data-path で識別しているため、キーは data-path
+     （id があればそちらを優先して解決する）
+   ================================================================ */
+const SLIDER_FIELDS = {
+  // 'input要素のid（本アプリでは data-path）': [最小値, 最大値, きざみ]
+  // --- 子会社(事業会社)の現状 ---
+  'subsidiary.netAssets':          [0, 30000, 100],  // 万円 : 純資産(相続税評価額) 〜3億円
+  'subsidiary.bookValue':          [0, 30000, 100],  // 万円 : 帳簿純資産 〜3億円
+  'subsidiary.annualProfit':       [0, 5000, 50],    // 万円 : 年間利益(税引後)
+  'subsidiary.annualDividend':     [0, 2000, 10],    // 万円 : 年間配当金
+  'subsidiary.totalShares':        [10, 2000, 10],   // 株   : 発行済株式数(0除算回避のため最小10)
+  'subsidiary.heldShares':         [0, 2000, 10],    // 株   : 被相続人の保有株式数
+  // --- 将来予測パラメータ ---
+  'subsidiary.growthRate':         [-5, 15, 0.5],    // %    : 年間利益成長率(減益もありうる)
+  'subsidiary.retentionRate':      [0, 100, 5],      // %    : 内部留保率
+  'simulation.years':              [5, 40, 1],       // 年   : シミュレーション期間
+  'simulation.inheritanceYear':    [0, 40, 1],       // 年後 : 相続発生想定年
+  // --- 持株会社スキーム ---
+  'holding.establishYear':         [0, 30, 1],       // 年後 : 設立時期
+  'holding.totalShares':           [10, 1000, 10],   // 株   : 持株会社 発行済株式数(0除算回避のため最小10)
+  'holding.acquisitionCost':       [0, 5000, 50],    // 万円 : 株式の取得価額
+  // --- 相続関連情報 ---
+  'inheritance.otherAssets':       [0, 30000, 100],  // 万円 : 被相続人の他の財産
+  'inheritance.liabilities':       [0, 5000, 50],    // 万円 : 債務・葬式費用
+  'inheritance.children':          [0, 10, 1],       // 人   : 子の人数
+  // --- 役員退職金 ---
+  'retirement.amount':             [0, 10000, 100],  // 万円 : 退職金支給額
+  'retirement.year':               [0, 30, 1],       // 年後 : 支給年
+  // --- 配当還流 ---
+  'dividendFlow.annualToHolding':  [0, 2000, 10],    // 万円 : 子→持株 年間配当
+  'dividendFlow.annualToIndividual':[0, 2000, 10],   // 万円 : 持株→個人 年間支払
+  'dividendFlow.personalTaxRate':  [0, 55, 1],       // %    : 個人側実効税率(所得税45%+住民税10%)
+};
+function initRangeSliders(){
+  Object.keys(SLIDER_FIELDS).forEach(function(id){
+    var el = document.getElementById(id) || document.querySelector('[data-path="' + id + '"]');
+    if(!el) return;
+    if(el.dataset.rngReady){ if(el._rngSync) el._rngSync(); return; } // 再描画時はつまみだけ追従
+    var cfg = SLIDER_FIELDS[id], min = cfg[0], max = cfg[1], step = cfg[2];
+    var clamp = function(v){ return Math.min(Math.max(v, min), max); };
+    var r = document.createElement('input');
+    r.type = 'range'; r.className = 'rng';
+    r.min = min; r.max = max; r.step = step;
+    r.value = clamp(+el.value || 0);
+    r.setAttribute('aria-label', id + ' のスライダー');
+    r.tabIndex = -1; // キーボード操作は数値欄に集約（Tab移動の邪魔をしない）
+    // 数値欄を含む行（.field-row）の中に全幅で差し込む。
+    // 行の中に入れることで、strict-only 行が非表示のときスライダーも一緒に隠れる
+    var row = el.closest('.field-row');
+    if(row){
+      row.appendChild(r);
+    }else{
+      var anchor = el.closest('.field-input-wrap') || el;
+      if(anchor.parentNode) anchor.parentNode.insertBefore(r, anchor.nextSibling);
+    }
+    // スライダー → 数値欄（既存の再計算処理を発火させる）
+    r.addEventListener('input', function(){
+      el.value = r.value;
+      el.dispatchEvent(new Event('input',  {bubbles:true}));
+      el.dispatchEvent(new Event('change', {bubbles:true}));
+    });
+    // 数値欄 → スライダー（上限超はつまみを端に寄せるだけ。数値欄は書き換えない）
+    var sync = function(){ r.value = clamp(+el.value || 0); };
+    el.addEventListener('input', sync);
+    el.addEventListener('change', sync);
+    el._rngSync = sync; // renderInputs() が値を差し替えたときの追従用
+    el.dataset.rngReady = '1';
+  });
+}
+
 /* ========================================
  *  CALCULATION ENGINE
  * ======================================== */
@@ -2253,6 +2348,8 @@ function renderInputs() {
     }
   });
   document.getElementById('scenarioName').value = sc.name;
+  // シナリオ切替・プリセット適用で数値欄の値が差し替わるため、ここで生成＋つまみ追従
+  initRangeSliders();
 }
 
 function renderInsightBanner() {
@@ -3152,6 +3249,7 @@ function loadPreset() {
 // 初期化:保存済みデータがあれば復元
 const restored = loadState();
 renderInputs();
+initRangeSliders();
 syncChromeFromState();
 updateViews();
 renderAll();

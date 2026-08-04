@@ -132,6 +132,25 @@
     .card{break-inside:avoid;box-shadow:none}
     .rescards{break-inside:avoid}
   }
+
+  /* スライダー入力（iPad・スマホ向け）*/
+  input[type=range].rng{-webkit-appearance:none;appearance:none;width:100%;height:30px;
+    margin:8px 0 2px;background:transparent;cursor:pointer;display:block}
+  input[type=range].rng::-webkit-slider-runnable-track{height:6px;border-radius:999px;background:#e2e8f0}
+  input[type=range].rng::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:26px;height:26px;
+    margin-top:-10px;border-radius:50%;background:#2563eb;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.3)}
+  input[type=range].rng::-moz-range-track{height:6px;border-radius:999px;background:#e2e8f0}
+  input[type=range].rng::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:#2563eb;
+    border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.3)}
+  input[type=range].rng:focus{outline:none}
+  input[type=range].rng:focus::-webkit-slider-thumb{box-shadow:0 0 0 4px rgba(37,99,235,.25)}
+  .rng-hint{display:flex;justify-content:space-between;font-size:10.5px;color:#94a3b8;margin-bottom:2px}
+  @media(max-width:820px){
+    input[type=range].rng{height:38px}
+    input[type=range].rng::-webkit-slider-thumb{width:30px;height:30px;margin-top:-12px}
+    input[type=range].rng::-moz-range-thumb{width:30px;height:30px}
+  }
+  @media print{ input[type=range].rng, .rng-hint{display:none!important} }
 </style>
 </head>
 <body class="pro">
@@ -1655,7 +1674,7 @@ function optimizeYakuin(){
     <div class="hint" style="margin-top:6px">※10,000円刻みでの探索。社会保険料・給与所得控除・法人税の段階を総合した概算です。<br>
     ※「世帯手取り」には法人に残る税引後利益（留保）を含みます。留保を個人が引き出すには配当・役員退職金で追加課税があるため、実際の役員報酬は上記を目安に生活費・資金繰りを踏まえて設定してください。</div>`;
 }
-function applyOpt(m){ document.getElementById('yakuin_month').value=m; calcAll(); switchTab('result'); }
+function applyOpt(m){ const el=document.getElementById('yakuin_month'); el.value=m; if(el.dispatchEvent) el.dispatchEvent(new Event('change',{bubbles:true})); /* スライダーのつまみを追従させるだけ（再計算は従来どおり下のcalcAll） */ calcAll(); switchTab('result'); }
 
 /* ============================================================
    計算＆描画
@@ -1880,10 +1899,81 @@ function enterViewMode(){
   switchTab('result');window.scrollTo(0,0);
 }
 
+/* ===== スライダー入力（iPad・スマホ向け）=========================
+   SLIDER_FIELDS に登録した数値入力欄の直後にスライダーを自動生成し、双方向同期する。
+   ・数値欄が常に「正」。スライダーは補助（上限を超える値も数値欄からは入力できる）
+   ・スライダー操作時は数値欄に input/change を発火させ、既存の再計算をそのまま動かす
+   ・「② 税率・前提設定」タブの料率（settingsGridでJSが生成する set_* 欄）は対象外
+   ================================================================ */
+const SLIDER_FIELDS = {
+  // 'input要素のid': [最小値, 最大値, きざみ]
+  // 事業A・B（金額）
+  a_uriage:      [0, 100000000, 500000],
+  a_keihi:       [0,  50000000, 500000],
+  a_kazeishiire: [0,  50000000, 500000],
+  b_uriage:      [0, 100000000, 500000],
+  b_keihi:       [0,  50000000, 500000],
+  b_kazeishiire: [0,  50000000, 500000],
+  // 事業主（本人）
+  p_age:          [18, 90, 1],
+  p_fuyou:        [0, 10, 1],
+  p_fuyou_tokutei:[0, 10, 1],
+  p_other:        [0, 3000000, 10000],
+  // 役員報酬
+  yakuin_month: [0, 3000000, 10000],
+  yakuin_min:   [0, 3000000, 10000],
+  // 節税・その他の会社経費オプション
+  opt_shataku_rent:    [0, 500000, 5000],
+  opt_life_month:      [0, 200000, 5000],
+  opt_trip_days:       [0, 20, 1],
+  opt_trip_amount:     [0, 30000, 500],
+  opt_safety_month:    [0, 200000, 5000],
+  opt_car_price:       [0, 10000000, 100000],
+  opt_car_years:       [2, 10, 1],
+  opt_car_maint:       [0, 2000000, 50000],
+  opt_furusato_amount: [0, 1000000, 10000],
+  // 従業員
+  a_emp_n:   [0, 30, 1],
+  a_emp_pay: [0, 1000000, 10000],
+  a_emp_age: [18, 70, 1],
+  b_emp_n:   [0, 30, 1],
+  b_emp_pay: [0, 1000000, 10000],
+  b_emp_age: [18, 70, 1],
+};
+function initRangeSliders(){
+  Object.keys(SLIDER_FIELDS).forEach(function(id){
+    var el = document.getElementById(id);
+    if(!el || el.dataset.rngReady) return;
+    var cfg = SLIDER_FIELDS[id], min = cfg[0], max = cfg[1], step = cfg[2];
+    var clamp = function(v){ return Math.min(Math.max(v, min), max); };
+    var r = document.createElement('input');
+    r.type = 'range'; r.className = 'rng';
+    r.min = min; r.max = max; r.step = step;
+    r.value = clamp(+el.value || 0);
+    r.setAttribute('aria-label', id + ' のスライダー');
+    r.tabIndex = -1; // キーボード操作は数値欄に集約（Tab移動の邪魔をしない）
+    // 数値欄を含む行（単位表示などがある場合はその親）の直後に差し込む
+    var anchor = el.closest('.money-row, .inline, .field-row') || el;
+    if(anchor.parentNode) anchor.parentNode.insertBefore(r, anchor.nextSibling);
+    // スライダー → 数値欄（既存の再計算処理を発火させる）
+    r.addEventListener('input', function(){
+      el.value = r.value;
+      el.dispatchEvent(new Event('input',  {bubbles:true}));
+      el.dispatchEvent(new Event('change', {bubbles:true}));
+    });
+    // 数値欄 → スライダー（上限超はつまみを端に寄せるだけ。数値欄は書き換えない）
+    var sync = function(){ r.value = clamp(+el.value || 0); };
+    el.addEventListener('input', sync);
+    el.addEventListener('change', sync);
+    el.dataset.rngReady = '1';
+  });
+}
+
 window.addEventListener('DOMContentLoaded',()=>{
   buildGyousyu();buildSettings();buildCorpCostTables();
   const h=location.hash||'';
   if(h.indexOf('#d=')===0){const s=decodeState(decodeURIComponent(h.slice(3)));if(s){applyState(s);enterViewMode();}}
+  initRangeSliders();
 });
 </script>
 </body>

@@ -74,6 +74,9 @@ node -e "require('http').createServer((req,res)=>{const fs=require('fs'),path=re
 
 **→ 詳しい手順は [`公開手順.md`](公開手順.md) を参照してください**（画面操作だけで完結する非エンジニア向けの手順書です）。
 
-概要だけ記すと、GitHubで `tax-tools` リポジトリを作成 → `index.html` と `apps` フォルダをドラッグ＆ドロップ → Settings の Pages で公開設定 → `https://dansan21037-bit.github.io/tax-tools/` で公開、という流れです。
+**公開済み（2026-07-17）**: https://dansan21037-bit.github.io/tax-tools-seimiya-/
+（リポジトリ: `dansan21037-bit/tax-tools-seimiya-`）
+
+更新するときは `node publish.js` を実行してから、`index.html` と `apps` フォルダをGitHubへドラッグ＆ドロップで上書きします。
 
 **検索エンジンには載らない設定（noindex）ですが、URLを知っていれば誰でも閲覧できる状態になります。** 合言葉等のアクセス制限は付いていません（5本とも入力データを外部送信しないシミュレーターのため、公開しても情報漏洩の心配はありません）。

@@ -44,7 +44,6 @@
     border:1px solid var(--line);border-radius:9px;color:var(--ink);font-variant-numeric:tabular-nums;
   }
   .money-row .unit{color:var(--muted);font-size:13px;font-weight:600}
-  input[type=range]{width:100%;accent-color:var(--accent);margin-top:8px}
   .seg{display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
   .seg button{flex:1;border:0;background:#fff;padding:9px 4px;font-size:12.5px;font-weight:600;
     color:var(--muted);cursor:pointer;transition:.15s}
@@ -180,6 +179,25 @@
   .sh-note.teiji{background:#eff6ff;border-color:#bfdbfe}
   .sh-note.zuiji{background:#fef3c7;border-color:#fde68a}
   .sh-note b{font-weight:800}
+  /* スライダー入力（iPad・スマホ向け）*/
+  input[type=range].rng{-webkit-appearance:none;appearance:none;width:100%;height:30px;
+    margin:8px 0 2px;background:transparent;cursor:pointer;display:block;
+    border:0;padding:0} /* .m-cell input 等の既存の枠線・余白を打ち消す */
+  input[type=range].rng::-webkit-slider-runnable-track{height:6px;border-radius:999px;background:#e2e8f0}
+  input[type=range].rng::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:26px;height:26px;
+    margin-top:-10px;border-radius:50%;background:#2563eb;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.3)}
+  input[type=range].rng::-moz-range-track{height:6px;border-radius:999px;background:#e2e8f0}
+  input[type=range].rng::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:#2563eb;
+    border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.3)}
+  input[type=range].rng:focus{outline:none}
+  input[type=range].rng:focus::-webkit-slider-thumb{box-shadow:0 0 0 4px rgba(37,99,235,.25)}
+  .rng-hint{display:flex;justify-content:space-between;font-size:10.5px;color:#94a3b8;margin-bottom:2px}
+  @media(max-width:820px){
+    input[type=range].rng{height:38px}
+    input[type=range].rng::-webkit-slider-thumb{width:30px;height:30px;margin-top:-12px}
+    input[type=range].rng::-moz-range-thumb{width:30px;height:30px}
+  }
+  @media print{ input[type=range].rng, .rng-hint{display:none!important} }
 </style>
 </head>
 <body>
@@ -212,7 +230,6 @@
             <input type="number" id="monthly" value="300000" min="0" step="10000">
             <span class="unit">円/月</span>
           </div>
-          <input type="range" id="monthlyRange" min="0" max="1500000" step="10000" value="300000">
         </div>
 
         <div class="field">
@@ -1691,12 +1708,73 @@ function update(){
   if(!simple) renderWallChart();
 }
 
+/* ===== スライダー入力（iPad・スマホ向け）=========================
+   SLIDER_FIELDS に登録した数値入力欄の直後にスライダーを自動生成し、双方向同期する。
+   ・数値欄が常に「正」。スライダーは補助（上限を超える値も数値欄からは入力できる）
+   ・スライダー操作時は数値欄に input/change を発火させ、既存の再計算をそのまま動かす
+   ・#sh_m0〜#sh_m11 / #sh_b0〜#sh_b2 は initShaho() で動的生成される欄（生成後に呼ぶ）
+   ================================================================ */
+const SLIDER_FIELDS = {
+  // 'input要素のid': [最小値, 最大値, きざみ]
+  // --- 税金・手取りタブ ---
+  'monthly':       [0, 1500000, 10000], // 月額給与（撤去した monthlyRange と同じ範囲・きざみを踏襲）
+  'bonus':         [0, 3000000, 50000], // 年間賞与
+  'spouseIncome':  [0, 3000000, 10000], // 配偶者の年収（106/130/136万の壁を1万円単位で探れる）
+  'depSpecIncome': [0, 2500000, 10000], // 特定扶養親族の年収（控除消滅の197万円を含む範囲）
+  // --- 社会保険の改定タブ（月額欄・固定月給・賞与額）---
+  'sh_fixed':      [0, 1000000, 10000],
+  'sh_b0':         [0, 3000000, 50000], // 賞与1回目（厚年150万/回の上限超も確認できる範囲）
+  'sh_b1':         [0, 3000000, 50000],
+  'sh_b2':         [0, 3000000, 50000]
+};
+for(let i=0;i<12;i++) SLIDER_FIELDS['sh_m'+i] = [0, 1000000, 10000]; // 4月〜翌3月の月額支給
+
+function initRangeSliders(){
+  if(typeof document === 'undefined' || typeof document.createElement !== 'function') return;
+  Object.keys(SLIDER_FIELDS).forEach(function(id){
+    var el = document.getElementById(id);
+    if(!el || !el.dataset || el.dataset.rngReady) return;
+    var cfg = SLIDER_FIELDS[id], min = cfg[0], max = cfg[1], step = cfg[2];
+    var clamp = function(v){ return Math.min(Math.max(v, min), max); };
+    // 数値欄を含む行（単位表示などがある場合はその親）の直後に差し込む。
+    // .m-cell（12か月の欄）は数値欄の直後＝セル内に入れたいので anchor に含めない。
+    var anchor = (typeof el.closest === 'function' && el.closest('.money-row, .bonus-row')) || el;
+    var parent = anchor && anchor.parentNode;
+    if(!parent || typeof parent.insertBefore !== 'function') return; // DOM非対応環境では何もしない
+    var r = document.createElement('input');
+    r.type = 'range'; r.className = 'rng';
+    r.min = min; r.max = max; r.step = step;
+    r.value = clamp(+el.value || 0);
+    r.setAttribute('aria-label', id + ' のスライダー');
+    r.tabIndex = -1; // キーボード操作は数値欄に集約（Tab移動の邪魔をしない）
+    parent.insertBefore(r, anchor.nextSibling);
+    // スライダー → 数値欄（既存の再計算処理を発火させる）
+    r.addEventListener('input', function(){
+      el.value = r.value;
+      el.dispatchEvent(new Event('input',  {bubbles:true}));
+      el.dispatchEvent(new Event('change', {bubbles:true}));
+    });
+    // 数値欄 → スライダー（上限超はつまみを端に寄せるだけ。数値欄は書き換えない）
+    var sync = function(){ r.value = clamp(+el.value || 0); };
+    el.addEventListener('input', sync);
+    el.addEventListener('change', sync);
+    el._rngSync = sync;
+    el.dataset.rngReady = '1';
+  });
+}
+// プリセット等がJSから数値欄の値を直接書き換えたあとに、つまみの位置だけ追随させる
+// （数値欄の値には一切触れない）。
+function syncRangeSliders(){
+  if(typeof document === 'undefined' || typeof document.getElementById !== 'function') return;
+  Object.keys(SLIDER_FIELDS).forEach(function(id){
+    var el = document.getElementById(id);
+    if(el && typeof el._rngSync === 'function') el._rngSync();
+  });
+}
+
 /* ===== イベント ===== */
 function bind(){
-  // 月額：number ⇄ range 同期
-  const m=$('#monthly'), mr=$('#monthlyRange');
-  m.addEventListener('input',()=>{ mr.value=Math.min(+m.value||0, +mr.max); update(); });
-  mr.addEventListener('input',()=>{ m.value=mr.value; update(); });
+  $('#monthly').addEventListener('input', update);
   $('#bonus').addEventListener('input', update);
   $('#spouse').addEventListener('change', ()=>{ $('#spouseIncomeWrap').classList.toggle('hide', !$('#spouse').checked); update(); });
   $('#spouseIncome').addEventListener('input', update);
@@ -1775,11 +1853,12 @@ function shRates(){
 }
 function niceCeil(v){ if(v<=0) return 1; const p=Math.pow(10,Math.floor(Math.log10(v))); const n=v/p; const m=n<=1?1:n<=2?2:n<=5?5:10; return m*p; }
 
-function readMonthsA(){ return [...document.querySelectorAll('#sh_monthsA input')].map(i=>Math.max(0,+i.value||0)); }
+// 補助スライダー(input[type=range].rng)を拾わないよう input[type=number] で限定する
+function readMonthsA(){ return [...document.querySelectorAll('#sh_monthsA input[type=number]')].map(i=>Math.max(0,+i.value||0)); }
 function readBonuses(){
   return [...document.querySelectorAll('#sh_bonuses .bonus-row')].map(r=>({
     monthIdx:+r.querySelector('select').value,
-    amount:Math.max(0,+r.querySelector('input').value||0)
+    amount:Math.max(0,+r.querySelector('input[type=number]').value||0)
   })).filter(b=>b.amount>0);
 }
 
@@ -1923,18 +2002,21 @@ function buildMonthOptions(maxIdx){
   for(let i=0;i<=lim;i++) o+=`<option value="${i}">${SH.monthLabels[i]}</option>`;
   return o;
 }
-function fillMonths(vals){ [...document.querySelectorAll('#sh_monthsA input')].forEach((inp,i)=>inp.value=vals[i]); }
+function fillMonths(vals){
+  [...document.querySelectorAll('#sh_monthsA input[type=number]')].forEach((inp,i)=>inp.value=vals[i]);
+  syncRangeSliders(); // つまみの位置だけ追随（数値欄の値は書き換えない）
+}
 
 function initShaho(){
   // 12か月の入力（初期＝spring：4〜6月が高い）
   let mg='';
-  for(let i=0;i<12;i++) mg+=`<div class="m-cell${i<3?' q1':''}"><label>${SH.monthLabels[i]}${i<3?' ★':''}</label><input type="number" step="10000" value="${SPRING[i]}"></div>`;
+  for(let i=0;i<12;i++) mg+=`<div class="m-cell${i<3?' q1':''}"><label>${SH.monthLabels[i]}${i<3?' ★':''}</label><input type="number" id="sh_m${i}" step="10000" value="${SPRING[i]}"></div>`;
   $('#sh_monthsA').innerHTML=mg;
   // 賞与（初期：6月・12月 605,000、3行目0）→ Aと年間総額が一致
   const defB=[[2,605000],[8,605000],[0,0]];
-  $('#sh_bonuses').innerHTML=defB.map(()=>`<div class="bonus-row"><select>${buildMonthOptions()}</select><input type="number" step="50000" value="0"></div>`).join('');
+  $('#sh_bonuses').innerHTML=defB.map((b,k)=>`<div class="bonus-row"><select>${buildMonthOptions()}</select><input type="number" id="sh_b${k}" step="50000" value="0"></div>`).join('');
   const brs=[...document.querySelectorAll('#sh_bonuses .bonus-row')];
-  defB.forEach((b,k)=>{ if(brs[k]){ brs[k].querySelector('select').value=b[0]; brs[k].querySelector('input').value=b[1]; } });
+  defB.forEach((b,k)=>{ if(brs[k]){ brs[k].querySelector('select').value=b[0]; brs[k].querySelector('input[type=number]').value=b[1]; } });
   // 随時改定の月（4月〜1月：3か月窓が年度内）
   $('#sh_zuijiMonth').innerHTML=buildMonthOptions(9); $('#sh_zuijiMonth').value=3;
 
@@ -1949,15 +2031,17 @@ function initShaho(){
     const totalA=readMonthsA().reduce((a,b)=>a+b,0);
     const fixed=Math.max(0,+$('#sh_fixed').value||0);
     const pool=Math.max(0, totalA - fixed*12);
-    const inputs=[...document.querySelectorAll('#sh_bonuses input')];
+    const inputs=[...document.querySelectorAll('#sh_bonuses input[type=number]')];
     const half=Math.round(pool/2/1000)*1000;
     if(inputs[0]) inputs[0].value=half;
     if(inputs[1]) inputs[1].value=pool-half;
     if(inputs[2]) inputs[2].value=0;
+    syncRangeSliders(); // つまみの位置だけ追随（数値欄の値は書き換えない）
     renderShaho();
   });
   $('#sh_ageSeg').addEventListener('click', e=>{const b=e.target.closest('button');if(!b)return;[...e.currentTarget.children].forEach(x=>x.classList.remove('on'));b.classList.add('on');shState.age=+b.dataset.age;renderShaho();});
   $('#sh_dispSeg').addEventListener('click', e=>{const b=e.target.closest('button');if(!b)return;[...e.currentTarget.children].forEach(x=>x.classList.remove('on'));b.classList.add('on');shState.disp=b.dataset.d;renderShaho();});
+  initRangeSliders(); // 12か月の月額欄・賞与欄はここで動的生成されるので、生成後に呼ぶ
   renderShaho();
 }
 
@@ -1977,6 +2061,7 @@ bind();
 update();
 initShaho();
 initTabs();
+initRangeSliders(); // 静的な数値欄（税金タブ）へのスライダー付与。二重付与は dataset.rngReady で防止
 window.addEventListener('resize', ()=>{ renderWallChart(); if(!$('#panelShaho').classList.contains('hide')) renderShaho(); });
 </script>
 </body>

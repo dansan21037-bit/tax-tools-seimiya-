@@ -504,6 +504,34 @@ body.mode-customer .pension-inline .p-diff { font-size: 12px; }
   .diff-from-baseline { font-size: 11px; padding: 4px; }
   @page { size: A4; margin: 10mm 8mm; }
 }
+
+/* ============ スライダー入力（iPad・スマホ向け）============
+   数値入力欄(input[type=number])の直後にJSで自動生成される補助入力。
+   数値欄が常に「正」で、こちらは表示・操作の補助にすぎない。
+   ・.input-grid 内の .field は flex-direction:column なので、そのまま数値欄の下に並ぶ
+     （column方向でwrapさせると「次の列」に回ってしまうため wrap は付けない）
+   ・.scenario-inputs 内の .field は flex-direction:row なので、
+     flex-wrap:wrap + flex:0 0 100% でラベル・数値欄の1行下へ回り込ませる */
+input[type=range].rng{-webkit-appearance:none;appearance:none;width:100%;height:30px;
+  margin:8px 0 2px;padding:0;border:none;background:transparent;cursor:pointer;display:block;flex:none}
+.scenario-inputs .field{flex-wrap:wrap}
+.scenario-inputs .field input[type=range].rng{flex:0 0 100%;width:100%}
+input[type=range].rng::-webkit-slider-runnable-track{height:6px;border-radius:999px;background:#e2e8f0}
+input[type=range].rng::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:26px;height:26px;
+  margin-top:-10px;border-radius:50%;background:#2c5282;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.3)}
+input[type=range].rng::-moz-range-track{height:6px;border-radius:999px;background:#e2e8f0}
+input[type=range].rng::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:#2c5282;
+  border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.3)}
+input[type=range].rng:focus{outline:none}
+input[type=range].rng:focus::-webkit-slider-thumb{box-shadow:0 0 0 4px rgba(66,153,225,.35)}
+input[type=range].rng:disabled{opacity:.35;cursor:not-allowed}
+.rng-hint{display:flex;justify-content:space-between;font-size:10.5px;color:#94a3b8;margin-bottom:2px}
+@media(max-width:820px){
+  input[type=range].rng{height:38px}
+  input[type=range].rng::-webkit-slider-thumb{width:30px;height:30px;margin-top:-12px}
+  input[type=range].rng::-moz-range-thumb{width:30px;height:30px}
+}
+@media print{ input[type=range].rng, .rng-hint{display:none!important} }
 </style>
 </head>
 <body class="mode-customer">
@@ -702,11 +730,11 @@ body.mode-customer .pension-inline .p-diff { font-size: 12px; }
       <div class="scenario-inputs">
         <div class="field">
           <label>月額役員報酬</label>
-          <input type="number" class="monthly" data-scenario="0" value="500000" step="10000">
+          <input type="number" id="scMonthly0" class="monthly" data-scenario="0" value="500000" step="10000">
         </div>
         <div class="field">
           <label>事前確定届出給与(年額)</label>
-          <input type="number" class="bonus" data-scenario="0" value="0" step="100000">
+          <input type="number" id="scBonus0" class="bonus" data-scenario="0" value="0" step="100000">
         </div>
       </div>
       <div class="breakdown" data-result="0"></div>
@@ -719,11 +747,11 @@ body.mode-customer .pension-inline .p-diff { font-size: 12px; }
       <div class="scenario-inputs">
         <div class="field">
           <label>月額役員報酬</label>
-          <input type="number" class="monthly" data-scenario="1" value="800000" step="10000">
+          <input type="number" id="scMonthly1" class="monthly" data-scenario="1" value="800000" step="10000">
         </div>
         <div class="field">
           <label>事前確定届出給与(年額)</label>
-          <input type="number" class="bonus" data-scenario="1" value="0" step="100000">
+          <input type="number" id="scBonus1" class="bonus" data-scenario="1" value="0" step="100000">
         </div>
       </div>
       <div class="breakdown" data-result="1"></div>
@@ -736,11 +764,11 @@ body.mode-customer .pension-inline .p-diff { font-size: 12px; }
       <div class="scenario-inputs">
         <div class="field">
           <label>月額役員報酬</label>
-          <input type="number" class="monthly" data-scenario="2" value="1100000" step="10000">
+          <input type="number" id="scMonthly2" class="monthly" data-scenario="2" value="1100000" step="10000">
         </div>
         <div class="field">
           <label>事前確定届出給与(年額)</label>
-          <input type="number" class="bonus" data-scenario="2" value="0" step="100000">
+          <input type="number" id="scBonus2" class="bonus" data-scenario="2" value="0" step="100000">
         </div>
       </div>
       <div class="breakdown" data-result="2"></div>
@@ -2508,6 +2536,10 @@ function recalculate() {
   renderPension(common, baseline, results);
   renderRecommendation(common, baseline, results, optIdx);
   renderPensionSimple(common, baseline, results, optIdx);
+
+  // スライダーのつまみ位置を数値欄に追従させるだけの表示処理(計算には無関係)。
+  // 均等割の自動算定やリセット・自動探索で数値欄がJSから直接書き換わるため最後に一度呼ぶ。
+  if (typeof syncRangeSliders === 'function') syncRangeSliders();
 }
 
 function setViewMode(mode) {
@@ -2546,6 +2578,108 @@ function setupPrintHandler() {
     document.querySelectorAll('.collapsible').forEach(c => c.classList.remove('collapsed'));
     setTimeout(() => window.print(), 100);
   });
+}
+
+/* ===== スライダー入力（iPad・スマホ向け）=========================
+   SLIDER_FIELDS に登録した数値入力欄の直後にスライダーを自動生成し、双方向同期する。
+   ・数値欄が常に「正」。スライダーは補助（上限を超える値も数値欄からは入力できる）
+   ・スライダー操作時は数値欄に input/change を発火させ、既存の再計算をそのまま動かす
+   ・このアプリは値が変わるたびにChart.jsを破棄→再生成するため、ドラッグ中の発火は
+     requestAnimationFrame で「1フレームに1回」へ集約する（最終値は指を離した時点の
+     change で必ず確定発火するので取りこぼさない）
+   ・スライダーのidはURL共有・状態保存の対象に一切追加しない（数値欄から導出される表示専用）
+   ================================================================ */
+const SLIDER_FIELDS = {
+  // 'input要素のid': [最小値, 最大値, きざみ]
+  // --- ① 法人条件 ---
+  'profit':                 [0, 100000000, 500000], // 税引前利益: 中小法人の実務レンジ0〜1億・50万きざみ
+  'capitalCharge':          [0,    300000,  10000], // 均等割: 自動算定値(7/14/18/20万)を1万きざみで網羅
+  // --- ② 主役員 控除条件 ---
+  'spouseIncome':           [0,   2000000,  10000], // 配偶者の年間所得: 配偶者特別控除は所得133万円超で消滅
+  'depGeneral':             [0,        10,      1], // 扶養人数は0〜10人・1人きざみ
+  'depSpecial':             [0,        10,      1],
+  'depElderlyLive':         [0,        10,      1],
+  'depElderlyOther':        [0,        10,      1],
+  'otherDeductionIncome':   [0,   3000000,  10000], // 生保・地震・iDeCo・小規模企業共済等の合計想定
+  'otherDeductionResident': [0,   3000000,  10000],
+  // --- ③ 配偶者分散モード ---
+  'spouseMonthly':          [0,   1000000,  10000], // 配偶者の月額役員報酬: 分散目的なら0〜100万で足りる
+  'spouseBonus':            [0,   5000000, 100000], // 配偶者の事前確定届出給与(年額)
+  // --- ④ 現状(ベースライン) ---
+  'baselineMonthly':        [0,   3000000,  10000], // 主役員の月額報酬: 0〜300万・1万きざみ
+  'baselineBonus':          [0,  10000000, 100000], // 賞与(年額): 0〜1000万・10万きざみ
+  // --- ⑤ 改善案A/B/C ---
+  'scMonthly0':             [0,   3000000,  10000],
+  'scBonus0':               [0,  10000000, 100000],
+  'scMonthly1':             [0,   3000000,  10000],
+  'scBonus1':               [0,  10000000, 100000],
+  'scMonthly2':             [0,   3000000,  10000],
+  'scBonus2':               [0,  10000000, 100000],
+  // --- ⑦ 将来年金 ---
+  'pensionYears':           [1,        50,      1]  // 数値欄のmin/max属性と同一
+};
+const RNG_SYNCS = [];
+function initRangeSliders() {
+  Object.keys(SLIDER_FIELDS).forEach(function (id) {
+    var el = document.getElementById(id);
+    if (!el || el.dataset.rngReady) return;
+    var cfg = SLIDER_FIELDS[id], min = cfg[0], max = cfg[1], step = cfg[2];
+    var clamp = function (v) { return Math.min(Math.max(v, min), max); };
+    var r = document.createElement('input');
+    r.type = 'range'; r.className = 'rng';
+    r.min = min; r.max = max; r.step = step;
+    r.value = clamp(+el.value || 0);
+    r.disabled = !!el.disabled;
+    var lab = el.parentNode ? el.parentNode.querySelector('label') : null;
+    r.setAttribute('aria-label', (lab ? lab.textContent.trim() : id) + ' のスライダー');
+    r.tabIndex = -1; // キーボード操作は数値欄に集約(Tab移動の邪魔をしない)
+    // 数値欄の直後(同じ .field の中)に差し込む。.field は flex なので
+    // .rng の flex:0 0 100% により必ず1行下へ回り込む
+    if (el.parentNode) el.parentNode.insertBefore(r, el.nextSibling);
+
+    // スライダー → 数値欄（既存の再計算処理を発火させる。計算処理側には一切手を入れない）
+    var rafId = 0, lastSent = null;
+    var fireInput = function () {
+      rafId = 0;
+      lastSent = el.value;
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+    r.addEventListener('input', function () {
+      el.value = r.value;                       // 数値欄が常に「正」
+      if (typeof requestAnimationFrame !== 'function') { fireInput(); return; }
+      if (rafId) return;                        // 1フレームに1回へ集約(Chart.js再描画の間引き)
+      rafId = requestAnimationFrame(fireInput);
+    });
+    // 指を離した時点(=change)で必ず最終値を確定発火。input と change の両方を出すので
+    // addEventListener 登録・onchange属性のどちらの既存処理もそのまま動く。
+    // ただし直前のフレームで同じ値のinputを出し終えている場合はinputを省く
+    // （このアプリはinputとchangeの両方にrecalculateが繋がっており、指を離した瞬間に
+    //   Chart再生成が2回走って引っかかるのを避けるため。rAFが止まる環境＝つまみを動かしても
+    //   inputが1度も出ていない場合は、ここで必ず最終値のinputが出るので取りこぼさない）
+    r.addEventListener('change', function () {
+      el.value = r.value;
+      if (rafId && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(rafId);
+      rafId = 0;
+      if (el.value !== lastSent) fireInput();
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+
+    // 数値欄 → スライダー（上限超はつまみを端に寄せるだけ。数値欄は絶対に書き換えない）
+    var sync = function () {
+      r.value = clamp(+el.value || 0);
+      r.disabled = !!el.disabled;
+    };
+    el.addEventListener('input', sync);
+    el.addEventListener('change', sync);
+    RNG_SYNCS.push(sync);
+    el.dataset.rngReady = '1';
+  });
+}
+// リセット・最適額の自動探索・均等割の自動算定など、JSが数値欄を直接書き換えた
+// (=input/changeが飛ばない)場合につまみ位置と活性状態だけを追従させる。
+// 数値欄への書き戻しは行わないため、計算結果には一切影響しない。
+function syncRangeSliders() {
+  RNG_SYNCS.forEach(function (f) { f(); });
 }
 
 function init() {
@@ -2619,6 +2753,10 @@ function init() {
       }
     });
   }
+
+  // 数値欄へのイベント登録(上の querySelectorAll('input, select'))が済んだ後に生成する。
+  // 先に生成すると range 自身にも recalculate が直接bindされ二重に走ってしまうため順序が重要。
+  initRangeSliders();
 
   setupPrintHandler();
   recalculate();

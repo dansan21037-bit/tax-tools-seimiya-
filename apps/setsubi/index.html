@@ -226,6 +226,26 @@
     .break-avoid { break-inside: avoid; }
     .disclaimer { color: var(--slate-500); }
   }
+
+  /* スライダー入力（iPad・スマホ向け）*/
+  input[type=range].rng{-webkit-appearance:none;appearance:none;width:100%;height:30px;
+    margin:8px 0 2px;background:transparent;cursor:pointer;display:block}
+  input[type=range].rng::-webkit-slider-runnable-track{height:6px;border-radius:999px;background:#e2e8f0}
+  input[type=range].rng::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:26px;height:26px;
+    margin-top:-10px;border-radius:50%;background:var(--blue);border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.3)}
+  input[type=range].rng::-moz-range-track{height:6px;border-radius:999px;background:#e2e8f0}
+  input[type=range].rng::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:var(--blue);
+    border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.3)}
+  /* 既存の「.field input:focus」の青枠グローがスライダー全体に出るのを打ち消す */
+  input[type=range].rng:focus{outline:none;box-shadow:none;border:0}
+  input[type=range].rng:focus::-webkit-slider-thumb{box-shadow:0 0 0 4px rgba(37,99,235,.25)}
+  .rng-hint{display:flex;justify-content:space-between;font-size:10.5px;color:#94a3b8;margin-bottom:2px}
+  @media(max-width:820px){
+    input[type=range].rng{height:38px}
+    input[type=range].rng::-webkit-slider-thumb{width:30px;height:30px;margin-top:-12px}
+    input[type=range].rng::-moz-range-thumb{width:30px;height:30px}
+  }
+  @media print{ input[type=range].rng, .rng-hint{display:none!important} }
 </style>
 </head>
 <body>
@@ -777,6 +797,72 @@
     update();
   }
 
+  /* ===== スライダー入力（iPad・スマホ向け）=========================
+     SLIDER_FIELDS に登録した数値入力欄の直後にスライダーを自動生成し、双方向同期する。
+     ・数値欄が常に「正」。スライダーは補助（上限を超える値も数値欄からは入力できる）
+     ・スライダー操作時は数値欄に input/change を発火させ、既存の再計算をそのまま動かす
+     ・SLIDER_FIELDS は表示専用。入力の読み取り（readInput）や DEFAULTS には一切関与しない
+     ================================================================ */
+  const SLIDER_FIELDS = {
+    // 'input要素のid': [最小値, 最大値, きざみ, [左ラベル, 右ラベル]]
+    assetCost:        [0, 50000000, 100000, ["0円", "5,000万円"]],
+    usefulLife:       [1, 30, 1, ["1年", "30年"]],
+    taxCreditRate:    [0, 20, 0.1, ["0％", "20％"]],
+    corporateTaxRate: [0, 40, 0.1, ["0％", "40％"]],
+    effectiveTaxRate: [0, 50, 0.1, ["0％", "50％"]],
+    taxCreditCapRate: [0, 30, 0.1, ["0％", "30％"]],
+    annualProfit:     [0, 50000000, 500000, ["0円", "5,000万円"]],
+  };
+  const rangeSyncers = [];
+  function initRangeSliders() {
+    Object.keys(SLIDER_FIELDS).forEach(function (id) {
+      const el = document.getElementById(id);
+      if (!el || el.dataset.rngReady) return;
+      const cfg = SLIDER_FIELDS[id], min = cfg[0], max = cfg[1], step = cfg[2], labels = cfg[3];
+      const dec = (String(step).split(".")[1] || "").length;
+      const clamp = function (v) { return Math.min(Math.max(v, min), max); };
+      // スライダー値を数値欄へ書く際、浮動小数の誤差（7.300000000000001 等）を落とす
+      const tidy = function (v) { return dec ? String(parseFloat(Number(v).toFixed(dec))) : String(Math.round(Number(v))); };
+      const r = document.createElement("input");
+      r.type = "range"; r.className = "rng";
+      r.min = min; r.max = max; r.step = step;
+      r.value = clamp(parseFloat(el.value) || 0);
+      r.tabIndex = -1; // キーボード操作は数値欄に集約（Tab移動の邪魔をしない）
+      // 数値欄を含む .field の末尾に差し込む（.grid2 の列崩れを避けるため field の外には出さない）
+      const host = el.closest(".field") || el.parentNode;
+      const lbl = host.querySelector("label");
+      r.setAttribute("aria-label", (lbl ? lbl.textContent.trim() : id) + " のスライダー");
+      host.appendChild(r);
+      if (labels) {
+        const h = document.createElement("div");
+        h.className = "rng-hint";
+        const s1 = document.createElement("span"); s1.textContent = labels[0];
+        const s2 = document.createElement("span"); s2.textContent = labels[1];
+        h.appendChild(s1); h.appendChild(s2);
+        host.appendChild(h);
+      }
+      // スライダー → 数値欄（既存の再計算処理を発火させる）
+      r.addEventListener("input", function (ev) {
+        el.value = tidy(r.value);
+        el.dispatchEvent(new Event("input", { bubbles: true }));
+        el.dispatchEvent(new Event("change", { bubbles: true }));
+        // 再計算は上の dispatch で走る。range 自身のイベントも main へ届くと
+        // 1操作で3回描画されるため、ここで止める（既存の処理内容には触れない）
+        ev.stopPropagation();
+      });
+      r.addEventListener("change", function (ev) { ev.stopPropagation(); });
+      // 数値欄 → スライダー（上限超はつまみを端に寄せるだけ。数値欄は書き換えない）
+      const sync = function () { r.value = clamp(parseFloat(el.value) || 0); };
+      el.addEventListener("input", sync);
+      el.addEventListener("change", sync);
+      rangeSyncers.push(sync);
+      el.dataset.rngReady = "1";
+    });
+  }
+  // 「初期値に戻す」「7％/10％」ボタンは値を直接代入するため input イベントが出ない。
+  // 既存ハンドラの後に追加登録して、つまみの位置だけ追従させる。
+  function syncRangeSliders() { rangeSyncers.forEach(function (f) { f(); }); }
+
   // ---- 初期化 & イベント ----
   document.querySelector("main").addEventListener("input", update);
   document.querySelector("main").addEventListener("change", update);
@@ -785,6 +871,10 @@
   document.getElementById("printBtn").addEventListener("click", () => window.print());
   document.getElementById("unitYen").addEventListener("click", () => setUnit("yen"));
   document.getElementById("unitThousand").addEventListener("click", () => setUnit("thousand"));
+  initRangeSliders();
+  // ↓は既存ハンドラより後に登録されるため、値の代入が終わった後につまみを追従できる
+  document.getElementById("resetBtn").addEventListener("click", syncRangeSliders);
+  document.querySelectorAll(".presets button").forEach((b) => b.addEventListener("click", syncRangeSliders));
   update();
 </script>
 </body>
