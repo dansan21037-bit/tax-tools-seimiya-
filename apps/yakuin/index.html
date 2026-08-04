@@ -1,0 +1,2643 @@
+<!-- 自動生成: publish.js により元ファイルから生成。直接この生成物を編集しないこと。修正は元ファイル側で行いnode publish.jsを再実行する -->
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta name="robots" content="noindex,nofollow">
+<meta charset="UTF-8">
+<title>役員報酬・法人税 比較シミュレーター</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif;
+  background: #eef2f7;
+  color: #1a202c;
+  line-height: 1.5;
+  padding: 16px;
+}
+.container { max-width: 1500px; margin: 0 auto; }
+h1 {
+  font-size: 22px;
+  margin-bottom: 6px;
+  color: #1a365d;
+  border-bottom: 3px solid #2c5282;
+  padding-bottom: 8px;
+}
+h2 {
+  font-size: 16px;
+  margin-bottom: 12px;
+  color: #2c5282;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.print-header {
+  display: none;
+  border: 1px solid #1a365d;
+  padding: 8px 12px;
+  margin-bottom: 12px;
+  font-size: 12px;
+}
+.print-header .row { display: flex; gap: 18px; }
+.print-header .row > div { flex: 1; }
+.print-header label { font-weight: bold; }
+.print-header .line { border-bottom: 1px dashed #4a5568; min-width: 100px; display: inline-block; padding: 0 4px; }
+.client-fields {
+  display: flex; gap: 10px; flex-wrap: wrap;
+  background: #fff; padding: 10px 14px; margin-bottom: 12px; border-radius: 6px;
+  font-size: 12.5px; align-items: center;
+}
+.client-fields input { padding: 4px 8px; border: 1px solid #cbd5e0; border-radius: 3px; font-size: 12.5px; }
+.client-fields label { font-weight: 600; color: #4a5568; }
+
+.section {
+  background: #fff;
+  border-radius: 8px;
+  padding: 18px;
+  margin-bottom: 14px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+}
+.input-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 10px;
+}
+.field { display: flex; flex-direction: column; }
+.field label {
+  font-size: 11px;
+  color: #4a5568;
+  margin-bottom: 4px;
+  font-weight: 600;
+}
+.field input, .field select {
+  padding: 7px 9px;
+  border: 1px solid #cbd5e0;
+  border-radius: 4px;
+  font-size: 13.5px;
+  background: #fff;
+}
+.field input:focus, .field select:focus {
+  outline: 2px solid #4299e1;
+  outline-offset: -1px;
+}
+.field input[type="number"] { text-align: right; font-variant-numeric: tabular-nums; }
+.field-group-title {
+  grid-column: 1 / -1;
+  font-size: 12px;
+  font-weight: bold;
+  color: #2d3748;
+  border-bottom: 1px solid #cbd5e0;
+  padding-bottom: 4px;
+  margin-top: 6px;
+}
+
+.scenarios {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+.scenario {
+  background: #fff;
+  border-radius: 8px;
+  padding: 14px;
+  border: 2px solid #e2e8f0;
+  position: relative;
+  transition: all 0.2s;
+}
+.scenario.optimal {
+  border-color: #38a169;
+  background: linear-gradient(180deg, #f0fff4 0%, #ffffff 100%);
+  box-shadow: 0 2px 8px rgba(56,161,105,0.2);
+}
+.scenario-title {
+  font-weight: bold; font-size: 14px; color: #2d3748;
+  margin-bottom: 10px; padding-bottom: 8px;
+  border-bottom: 1px solid #e2e8f0;
+  display: flex; justify-content: space-between; align-items: center;
+}
+.optimal-badge {
+  background: #38a169; color: white; padding: 2px 8px;
+  border-radius: 3px; font-size: 11px; font-weight: bold;
+}
+
+.scenario-inputs {
+  display: flex; flex-direction: column; gap: 6px;
+  margin-bottom: 10px; padding-bottom: 10px;
+  border-bottom: 2px solid #edf2f7;
+}
+.scenario-inputs .field {
+  flex-direction: row; align-items: center; justify-content: space-between;
+}
+.scenario-inputs .field label { margin-bottom: 0; font-size: 12px; }
+.scenario-inputs .field input {
+  width: 130px; text-align: right; font-size: 13px; padding: 6px 8px;
+}
+
+.breakdown-row {
+  display: flex; justify-content: space-between; padding: 2px 0;
+  font-size: 12.5px; font-variant-numeric: tabular-nums;
+}
+.breakdown-row.subtotal {
+  border-top: 1px dashed #cbd5e0; margin-top: 4px; padding-top: 4px;
+  font-weight: bold; color: #2d3748;
+}
+.breakdown-row.total {
+  border-top: 2px solid #4a5568; margin-top: 6px; padding-top: 6px;
+  font-weight: bold; font-size: 13.5px;
+}
+.breakdown-row .label { color: #4a5568; }
+.breakdown-row .value { font-weight: 600; }
+.indent { padding-left: 12px; color: #718096 !important; }
+
+/* === 手取りハイライト・サマリーカード === */
+.takehome-summary {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px;
+}
+.takehome-card {
+  border-radius: 6px; padding: 10px 8px; text-align: center; border: 1.5px solid;
+}
+.takehome-card.corp { background: linear-gradient(180deg, #ebf8ff 0%, #ffffff 100%); border-color: #4299e1; }
+.takehome-card.personal { background: linear-gradient(180deg, #fffaf0 0%, #ffffff 100%); border-color: #ed8936; }
+.takehome-card .takehome-label { font-size: 11px; color: #4a5568; font-weight: 600; margin-bottom: 4px; }
+.takehome-card.corp .takehome-label { color: #2c5282; }
+.takehome-card.personal .takehome-label { color: #c05621; }
+.takehome-card .takehome-amount {
+  font-size: 18px; font-weight: bold;
+  font-variant-numeric: tabular-nums; letter-spacing: -0.5px; line-height: 1.1;
+}
+.takehome-card.corp .takehome-amount { color: #2c5282; }
+.takehome-card.personal .takehome-amount { color: #c05621; }
+.takehome-card .takehome-yen { font-size: 12px; font-weight: 600; margin-left: 2px; }
+
+.takehome-total {
+  background: #f7fafc; border: 2px solid #4a5568; border-radius: 6px;
+  padding: 10px; text-align: center; margin-bottom: 8px;
+}
+.scenario.optimal .takehome-total { background: #c6f6d5; border-color: #38a169; }
+.takehome-total .label { font-size: 11px; color: #4a5568; font-weight: 600; }
+.scenario.optimal .takehome-total .label { color: #22543d; }
+.takehome-total .amount {
+  font-size: 22px; font-weight: bold; color: #1a365d;
+  font-variant-numeric: tabular-nums; letter-spacing: -0.5px; line-height: 1.1; margin-top: 2px;
+}
+.scenario.optimal .takehome-total .amount { color: #22543d; }
+.takehome-total .yen { font-size: 13px; font-weight: 600; margin-left: 2px; }
+
+.diff-from-baseline {
+  text-align: center; padding: 8px; margin-bottom: 10px;
+  font-size: 13px; font-weight: bold; border-radius: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.diff-positive { background: #c6f6d5; color: #22543d; }
+.diff-negative { background: #fed7d7; color: #742a2a; }
+.diff-zero { background: #edf2f7; color: #4a5568; }
+
+.details-toggle {
+  text-align: center; font-size: 11px; color: #4299e1;
+  cursor: pointer; user-select: none; padding: 4px;
+  border-top: 1px dashed #e2e8f0; margin-top: 6px;
+}
+.details-toggle:hover { color: #2c5282; }
+.breakdown-detail.collapsed { display: none; }
+
+/* === ベースライン(現状)カード === */
+.baseline-card {
+  background: linear-gradient(180deg, #faf5ff 0%, #ffffff 100%);
+  border: 2px solid #b794f4; border-radius: 8px; padding: 16px;
+}
+.baseline-card .scenario-title { color: #6b46c1; }
+.baseline-results {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+}
+.baseline-result-card {
+  background: #fff; border-radius: 6px; padding: 10px; text-align: center;
+  border: 1px solid #d6bcfa;
+}
+.baseline-result-card .label { font-size: 11px; color: #6b46c1; font-weight: 600; margin-bottom: 4px; }
+.baseline-result-card .amount {
+  font-size: 17px; font-weight: bold; color: #44337a;
+  font-variant-numeric: tabular-nums; letter-spacing: -0.5px;
+}
+.baseline-result-card .yen { font-size: 11px; font-weight: 600; margin-left: 2px; }
+
+/* === 表示モード切替バー === */
+.view-mode-bar {
+  display: flex; gap: 6px; align-items: center; margin-bottom: 14px;
+  padding: 8px 12px; background: #edf2f7; border-radius: 6px; flex-wrap: wrap;
+}
+.view-mode-label { font-size: 12px; font-weight: bold; color: #4a5568; margin-right: 4px; }
+.view-btn {
+  padding: 7px 14px; font-size: 12.5px; background: #fff; color: #4a5568;
+  border: 1.5px solid #cbd5e0; border-radius: 4px; cursor: pointer; font-weight: 600;
+  transition: all 0.15s;
+}
+.view-btn:hover { background: #f7fafc; border-color: #a0aec0; }
+.view-btn.active { background: #2c5282; color: white; border-color: #2c5282; }
+.view-btn.active:hover { background: #1a365d; }
+.view-corp .takehome-card.personal,
+.view-personal .takehome-card.corp { display: none; }
+.view-corp .takehome-summary,
+.view-personal .takehome-summary { grid-template-columns: 1fr; }
+.view-corp .detail-personal,
+.view-personal .detail-corp { display: none; }
+
+/* === 配偶者分散モード === */
+.spouse-mode-section {
+  background: #fff5f5; border: 1.5px solid #fc8181; border-radius: 8px;
+  padding: 14px; margin-bottom: 14px;
+}
+.spouse-mode-toggle {
+  display: flex; align-items: center; gap: 8px; font-weight: bold;
+  color: #c53030; margin-bottom: 10px;
+}
+.spouse-mode-toggle input { width: 18px; height: 18px; cursor: pointer; }
+.spouse-inputs { display: none; }
+.spouse-mode-section.enabled .spouse-inputs { display: block; }
+.spouse-result {
+  border-top: 1px solid #edf2f7; margin-top: 8px; padding-top: 8px;
+  font-size: 11.5px;
+}
+.spouse-result-row {
+  display: flex; justify-content: space-between; padding: 1px 0;
+  color: #c53030;
+}
+
+/* === 年金影響セクション === */
+.pension-section {
+  background: linear-gradient(180deg, #fef5e7 0%, #ffffff 100%);
+  border: 1.5px solid #f6ad55; border-radius: 8px; padding: 16px;
+}
+.pension-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.pension-card {
+  background: #fff; border: 1px solid #fbd38d; border-radius: 6px;
+  padding: 12px; text-align: center;
+}
+.pension-card.baseline { border-color: #b794f4; background: #faf5ff; }
+.pension-card.optimal { border-color: #38a169; background: #f0fff4; }
+.pension-card .label { font-size: 11px; color: #744210; font-weight: 600; margin-bottom: 4px; }
+.pension-card.baseline .label { color: #6b46c1; }
+.pension-card.optimal .label { color: #22543d; }
+.pension-card .amount {
+  font-size: 18px; font-weight: bold; color: #7c2d12;
+  font-variant-numeric: tabular-nums; letter-spacing: -0.3px;
+}
+.pension-card.baseline .amount { color: #44337a; }
+.pension-card.optimal .amount { color: #22543d; }
+.pension-card .yen { font-size: 11px; font-weight: 600; margin-left: 2px; }
+.pension-card .diff { font-size: 11.5px; margin-top: 4px; font-weight: bold; }
+.pension-card .diff.minus { color: #c53030; }
+
+.actions {
+  display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px;
+}
+button {
+  padding: 10px 18px; border: none; border-radius: 5px;
+  font-size: 14px; font-weight: bold; cursor: pointer;
+  background: #2c5282; color: white; transition: background 0.15s;
+}
+button:hover { background: #1a365d; }
+button.accent { background: #38a169; }
+button.accent:hover { background: #276749; }
+button.secondary { background: #718096; }
+button.secondary:hover { background: #4a5568; }
+button.print-btn { background: #6b46c1; }
+button.print-btn:hover { background: #44337a; }
+
+.chart-container { position: relative; height: 420px; }
+.chart-note {
+  font-size: 12px; color: #4a5568; margin-top: 10px;
+  padding: 10px; background: #f7fafc; border-left: 3px solid #4299e1; border-radius: 3px;
+}
+.notes { font-size: 11.5px; color: #4a5568; line-height: 1.7; }
+.collapsible-header { cursor: pointer; user-select: none; }
+.collapsible-header::after { content: " ▼"; font-size: 10px; color: #a0aec0; }
+.collapsible.collapsed .collapsible-header::after { content: " ▶"; }
+.collapsible.collapsed .collapsible-body { display: none; }
+.muted { color: #a0aec0; font-size: 11px; margin-left: 8px; }
+
+/* ============ モード切替システム ============ */
+.mode-toggle-bar {
+  display: flex; gap: 0; background: #fff; padding: 6px;
+  border-radius: 10px; margin-bottom: 14px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+  justify-content: center; max-width: 700px; margin-left: auto; margin-right: auto;
+}
+.mode-btn {
+  flex: 1; padding: 12px 20px; font-size: 14px; font-weight: bold;
+  border: none; background: transparent; color: #4a5568;
+  cursor: pointer; border-radius: 7px; transition: all 0.2s;
+}
+.mode-btn:hover { background: #f7fafc; }
+.mode-btn.active {
+  background: linear-gradient(135deg, #4299e1 0%, #2c5282 100%);
+  color: white; box-shadow: 0 2px 6px rgba(44,82,130,0.3);
+}
+body.mode-customer .office-only { display: none !important; }
+body.mode-office .customer-only { display: none !important; }
+
+/* 顧客モードのカード拡大・強調 */
+body.mode-customer .scenario { padding: 20px; }
+body.mode-customer .scenario-title { font-size: 17px; padding-bottom: 10px; margin-bottom: 12px; }
+body.mode-customer .takehome-card { padding: 14px 10px; }
+body.mode-customer .takehome-card .takehome-label { font-size: 13px; margin-bottom: 6px; }
+body.mode-customer .takehome-card .takehome-amount { font-size: 24px; }
+body.mode-customer .takehome-total { padding: 14px; margin-bottom: 12px; }
+body.mode-customer .takehome-total .label { font-size: 13px; }
+body.mode-customer .takehome-total .amount { font-size: 30px; }
+body.mode-customer .diff-from-baseline { font-size: 15px; padding: 12px; }
+body.mode-customer .baseline-card { padding: 20px; }
+body.mode-customer .baseline-result-card { padding: 14px; }
+body.mode-customer .baseline-result-card .amount { font-size: 20px; }
+body.mode-customer .chart-container { height: 320px; }
+
+/* カード内バーグラフ(構成比) */
+.card-bar {
+  display: flex; height: 14px; border-radius: 7px; overflow: hidden;
+  margin: 8px 0 12px; box-shadow: inset 0 1px 2px rgba(0,0,0,0.1);
+}
+.card-bar .bar-corp { background: linear-gradient(90deg, #63b3ed, #4299e1); }
+.card-bar .bar-personal { background: linear-gradient(90deg, #f6ad55, #ed8936); }
+.card-bar-legend {
+  display: flex; gap: 12px; font-size: 11px; color: #4a5568; justify-content: center;
+  margin-bottom: 8px;
+}
+.card-bar-legend .swatch { display: inline-block; width: 10px; height: 10px; margin-right: 4px; border-radius: 2px; vertical-align: middle; }
+
+/* 15年累積効果 */
+.cumulative-box {
+  background: #ebf8ff; border: 1px solid #4299e1;
+  padding: 6px 10px; border-radius: 4px; margin-top: 6px;
+  font-size: 11.5px; text-align: center; color: #2c5282;
+}
+.cumulative-box.positive { background: #c6f6d5; border-color: #38a169; color: #22543d; font-weight: bold; }
+.cumulative-box.negative { background: #fed7d7; border-color: #fc8181; color: #742a2a; }
+
+/* おすすめ提案セクション */
+.recommendation-hero {
+  background: linear-gradient(135deg, #38a169 0%, #276749 100%);
+  color: white; padding: 24px; border-radius: 12px; text-align: center;
+  box-shadow: 0 4px 12px rgba(56,161,105,0.3);
+}
+.recommendation-hero .rec-title {
+  font-size: 14px; opacity: 0.9; margin-bottom: 8px; letter-spacing: 1px;
+}
+.recommendation-hero .rec-plan {
+  font-size: 32px; font-weight: bold; margin-bottom: 6px;
+  letter-spacing: -0.5px;
+}
+.recommendation-hero .rec-plan .rec-amount {
+  font-size: 22px; margin-left: 8px; opacity: 0.95;
+}
+.recommendation-hero .rec-effect {
+  font-size: 20px; font-weight: bold; margin-top: 12px;
+  padding: 10px; background: rgba(255,255,255,0.15); border-radius: 6px;
+}
+.recommendation-hero .rec-effect .effect-num {
+  font-size: 30px; letter-spacing: -0.5px;
+}
+.recommendation-hero .rec-note {
+  font-size: 12.5px; opacity: 0.9; margin-top: 10px; line-height: 1.6;
+}
+.rec-metrics {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 14px;
+}
+.rec-metric {
+  background: rgba(255,255,255,0.12); padding: 8px; border-radius: 6px; text-align: center;
+}
+.rec-metric .m-label { font-size: 11px; opacity: 0.85; }
+.rec-metric .m-value { font-size: 16px; font-weight: bold; margin-top: 3px; }
+
+/* 顧客モードの共通条件を折りたたむ */
+body.mode-customer .section-collapsible-when-customer {
+  padding: 10px 14px;
+}
+body.mode-customer .section-collapsible-when-customer .input-grid {
+  display: none;
+}
+body.mode-customer .section-collapsible-when-customer.expanded .input-grid {
+  display: grid;
+}
+body.mode-customer .section-collapsible-when-customer h2 {
+  margin-bottom: 0; cursor: pointer;
+}
+body.mode-customer .section-collapsible-when-customer h2::after {
+  content: " ▶ クリックで展開";
+  font-size: 11px; color: #a0aec0; font-weight: normal;
+}
+body.mode-customer .section-collapsible-when-customer.expanded h2::after {
+  content: " ▼ クリックで閉じる";
+}
+body.mode-office .section-collapsible-when-customer h2::after {
+  content: "";
+}
+
+/* 年金・簡易表示(顧客モード) */
+.pension-simple {
+  background: #fef5e7; border: 1px solid #f6ad55;
+  padding: 12px 16px; border-radius: 6px; font-size: 13px; color: #744210;
+  margin-top: 8px;
+}
+.pension-simple .highlight { font-weight: bold; color: #7c2d12; }
+
+/* カード内 年金ミニ表示 */
+.pension-inline {
+  background: #fef5e7; border: 1px solid #fbd38d; border-radius: 6px;
+  padding: 8px 10px; margin-top: 8px;
+  display: flex; justify-content: space-between; align-items: center;
+  font-size: 12.5px; color: #744210;
+}
+.pension-inline .p-label { font-weight: 600; }
+.pension-inline .p-amount {
+  font-weight: bold; color: #7c2d12; font-variant-numeric: tabular-nums;
+  font-size: 13.5px;
+}
+.pension-inline .p-diff {
+  font-size: 11px; font-weight: bold; margin-left: 6px;
+  padding: 1px 6px; border-radius: 3px; background: #fed7d7; color: #742a2a;
+}
+.pension-inline .p-diff.plus { background: #c6f6d5; color: #22543d; }
+.pension-inline .p-diff.zero { background: #edf2f7; color: #4a5568; }
+body.mode-customer .pension-inline { padding: 10px 12px; font-size: 13.5px; }
+body.mode-customer .pension-inline .p-amount { font-size: 15px; }
+body.mode-customer .pension-inline .p-diff { font-size: 12px; }
+
+@media (max-width: 900px) {
+  .scenarios { grid-template-columns: 1fr; }
+  .baseline-results { grid-template-columns: 1fr; }
+  .pension-grid { grid-template-columns: 1fr 1fr; }
+  .rec-metrics { grid-template-columns: 1fr; }
+}
+
+/* ============ 印刷用 ============ */
+@media print {
+  body { background: #fff; padding: 0; font-size: 10px; }
+  .container { max-width: none; }
+  .print-header { display: block; }
+  h1 { font-size: 16px; margin-bottom: 4px; padding-bottom: 4px; }
+  h2 { font-size: 13px; margin-bottom: 6px; }
+  .section {
+    box-shadow: none; border: 1px solid #cbd5e0;
+    page-break-inside: avoid; padding: 10px; margin-bottom: 8px;
+  }
+  button, .actions, .view-mode-bar, .details-toggle, .client-fields,
+  .mode-toggle-bar, .no-print { display: none !important; }
+  .breakdown-detail { display: block !important; }
+  .breakdown-detail.collapsed { display: block !important; }
+  .input-grid { grid-template-columns: repeat(4, 1fr); }
+  .field input, .field select { border: none; padding: 2px 4px; background: #f7fafc; font-size: 10px; }
+  .field label { font-size: 9px; }
+  .scenarios { grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .scenario { padding: 8px; }
+  .scenario-title { font-size: 11px; margin-bottom: 6px; padding-bottom: 4px; }
+  .scenario-inputs { padding-bottom: 4px; margin-bottom: 6px; }
+  .scenario-inputs .field input { width: 80px; font-size: 10px; padding: 2px 4px; }
+  .takehome-card .takehome-amount { font-size: 13px; }
+  .takehome-total .amount { font-size: 15px; }
+  .breakdown-row { font-size: 9.5px; padding: 1px 0; }
+  .breakdown-row.total { font-size: 10.5px; }
+  .chart-container { height: 200px; page-break-inside: avoid; }
+  .collapsible-body { display: block !important; }
+  .pension-grid { grid-template-columns: repeat(4, 1fr); }
+  .pension-card { padding: 6px; }
+  .pension-card .amount { font-size: 12px; }
+  .spouse-mode-section.enabled .spouse-inputs { display: block; }
+  .diff-from-baseline { font-size: 11px; padding: 4px; }
+  @page { size: A4; margin: 10mm 8mm; }
+}
+</style>
+</head>
+<body class="mode-customer">
+<div class="container">
+
+<h1>役員報酬・法人税 比較シミュレーター</h1>
+
+<div class="mode-toggle-bar no-print">
+  <button class="mode-btn active" data-mode="customer">📋 顧客提示モード(かんたん表示)</button>
+  <button class="mode-btn" data-mode="office">🔧 事務所モード(詳細表示)</button>
+</div>
+
+<!-- 顧客情報(画面では入力、印刷時は出力) -->
+<div class="client-fields no-print-only-screen">
+  <label>顧客名:</label><input id="clientName" type="text" placeholder="○○株式会社" style="min-width:200px">
+  <label>作成日:</label><input id="clientDate" type="date" style="min-width:140px">
+  <label>担当:</label><input id="clientStaff" type="text" placeholder="担当者名" style="min-width:120px">
+  <button class="print-btn" id="printBtn" style="margin-left:auto">🖨 印刷 / PDF保存</button>
+</div>
+<div class="print-header">
+  <div class="row">
+    <div><label>顧客名:</label> <span class="line" id="printClientName"></span></div>
+    <div><label>作成日:</label> <span class="line" id="printClientDate"></span></div>
+    <div><label>担当:</label> <span class="line" id="printClientStaff"></span></div>
+  </div>
+</div>
+
+<!-- ① 法人条件 -->
+<div class="section section-collapsible-when-customer" id="section-corp">
+  <h2>① 法人条件<span class="muted customer-only" id="corpSummary"></span></h2>
+  <div class="input-grid">
+    <div class="field">
+      <label>税引前利益(役員報酬控除前)円</label>
+      <input type="number" id="profit" value="15000000" step="100000">
+    </div>
+    <div class="field">
+      <label>都道府県(健保料率)</label>
+      <select id="prefecture"></select>
+    </div>
+    <div class="field">
+      <label>資本金区分</label>
+      <select id="capitalCategory">
+        <option value="small" selected>1,000万円以下</option>
+        <option value="medium">1,000万円超〜1億円</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>従業員数</label>
+      <select id="employeeCount">
+        <option value="low" selected>50人以下</option>
+        <option value="high">50人超</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>均等割 自動算定</label>
+      <select id="capitalChargeMode">
+        <option value="auto" selected>自動</option>
+        <option value="manual">手動入力</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>法人住民税 均等割 円</label>
+      <input type="number" id="capitalCharge" value="70000" step="1000">
+    </div>
+  </div>
+</div>
+
+<!-- ② 個人(主役員)控除条件 -->
+<div class="section office-only">
+  <h2>② 主役員 控除条件</h2>
+  <div class="input-grid">
+    <div class="field">
+      <label>役員年齢区分</label>
+      <select id="age">
+        <option value="under40">40歳未満</option>
+        <option value="40to64" selected>40〜64歳(介護対象)</option>
+        <option value="65to69">65〜69歳</option>
+        <option value="70over">70歳以上</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>配偶者控除</label>
+      <select id="spouse">
+        <option value="none" selected>なし</option>
+        <option value="general">一般(70歳未満)</option>
+        <option value="elderly">老人(70歳以上)</option>
+        <option value="special">配偶者特別控除</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>配偶者の年間所得 円 (特別控除時のみ)</label>
+      <input type="number" id="spouseIncome" value="0" step="10000">
+    </div>
+    <div class="field">
+      <label>一般扶養(16-18,23-69歳)人数</label>
+      <input type="number" id="depGeneral" value="0" min="0" step="1">
+    </div>
+    <div class="field">
+      <label>特定扶養(19-22歳)人数</label>
+      <input type="number" id="depSpecial" value="0" min="0" step="1">
+    </div>
+    <div class="field">
+      <label>老人扶養 同居人数</label>
+      <input type="number" id="depElderlyLive" value="0" min="0" step="1">
+    </div>
+    <div class="field">
+      <label>老人扶養 別居人数</label>
+      <input type="number" id="depElderlyOther" value="0" min="0" step="1">
+    </div>
+    <div class="field">
+      <label>その他所得控除(所得税分)円<span class="muted">生保・地震・iDeCo等</span></label>
+      <input type="number" id="otherDeductionIncome" value="0" step="10000">
+    </div>
+    <div class="field">
+      <label>その他所得控除(住民税分)円</label>
+      <input type="number" id="otherDeductionResident" value="0" step="10000">
+    </div>
+  </div>
+</div>
+
+<!-- ③ 配偶者分散モード -->
+<div class="section spouse-mode-section office-only" id="spouseModeSection">
+  <h2>③ 配偶者役員への所得分散シミュレーション</h2>
+  <div class="spouse-mode-toggle">
+    <input type="checkbox" id="spouseDistribute">
+    <label for="spouseDistribute">配偶者にも役員報酬を支給する(所得分散)</label>
+  </div>
+  <div class="spouse-inputs">
+    <div class="input-grid">
+      <div class="field">
+        <label>配偶者 月額役員報酬 円</label>
+        <input type="number" id="spouseMonthly" value="100000" step="10000">
+      </div>
+      <div class="field">
+        <label>配偶者 事前確定届出給与(年額)円</label>
+        <input type="number" id="spouseBonus" value="0" step="100000">
+      </div>
+      <div class="field">
+        <label>配偶者 年齢区分</label>
+        <select id="spouseAge">
+          <option value="under40">40歳未満</option>
+          <option value="40to64" selected>40〜64歳(介護対象)</option>
+          <option value="65to69">65〜69歳</option>
+          <option value="70over">70歳以上</option>
+        </select>
+      </div>
+    </div>
+    <p class="notes" style="margin-top:8px">
+      ※配偶者にも役員報酬を支給した場合、配偶者の所得・社保・税金を別途計算し、世帯合計の手取りで比較します。
+      配偶者の所得が62万円超になると、主役員側の配偶者(特別)控除は自動的に消滅します。
+    </p>
+  </div>
+</div>
+
+<!-- ④ 現状(ベースライン) -->
+<div class="section">
+  <h2>④ 現状の役員報酬(ベースライン)</h2>
+  <div class="baseline-card">
+    <div class="scenario-title">
+      <span>📊 現状(現在の支給額)</span>
+      <span class="muted" id="baselineStatus"></span>
+    </div>
+    <div class="scenario-inputs" style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <div class="field">
+        <label>主役員 月額 円</label>
+        <input type="number" id="baselineMonthly" value="700000" step="10000">
+      </div>
+      <div class="field">
+        <label>主役員 賞与(年額)円</label>
+        <input type="number" id="baselineBonus" value="0" step="100000">
+      </div>
+    </div>
+    <div class="baseline-results" id="baselineResults"></div>
+  </div>
+</div>
+
+<!-- ⑤ 改善案3パターン -->
+<div class="section">
+  <h2>⑤ 改善案 3パターン比較</h2>
+
+  <!-- おすすめ提案ヒーロー(顧客モードのみ) -->
+  <div class="customer-only" id="recommendationBox" style="margin-bottom:16px"></div>
+
+  <div class="view-mode-bar office-only">
+    <span class="view-mode-label">表示モード:</span>
+    <button class="view-btn active" data-view="both">両方表示</button>
+    <button class="view-btn" data-view="corp">法人税(内部留保)のみ</button>
+    <button class="view-btn" data-view="personal">役員報酬(個人手取り)のみ</button>
+  </div>
+  <div class="scenarios">
+    <div class="scenario" data-idx="0">
+      <div class="scenario-title">
+        <span>パターン A</span>
+        <span class="badge-slot"></span>
+      </div>
+      <div class="scenario-inputs">
+        <div class="field">
+          <label>月額役員報酬</label>
+          <input type="number" class="monthly" data-scenario="0" value="500000" step="10000">
+        </div>
+        <div class="field">
+          <label>事前確定届出給与(年額)</label>
+          <input type="number" class="bonus" data-scenario="0" value="0" step="100000">
+        </div>
+      </div>
+      <div class="breakdown" data-result="0"></div>
+    </div>
+    <div class="scenario" data-idx="1">
+      <div class="scenario-title">
+        <span>パターン B</span>
+        <span class="badge-slot"></span>
+      </div>
+      <div class="scenario-inputs">
+        <div class="field">
+          <label>月額役員報酬</label>
+          <input type="number" class="monthly" data-scenario="1" value="800000" step="10000">
+        </div>
+        <div class="field">
+          <label>事前確定届出給与(年額)</label>
+          <input type="number" class="bonus" data-scenario="1" value="0" step="100000">
+        </div>
+      </div>
+      <div class="breakdown" data-result="1"></div>
+    </div>
+    <div class="scenario" data-idx="2">
+      <div class="scenario-title">
+        <span>パターン C</span>
+        <span class="badge-slot"></span>
+      </div>
+      <div class="scenario-inputs">
+        <div class="field">
+          <label>月額役員報酬</label>
+          <input type="number" class="monthly" data-scenario="2" value="1100000" step="10000">
+        </div>
+        <div class="field">
+          <label>事前確定届出給与(年額)</label>
+          <input type="number" class="bonus" data-scenario="2" value="0" step="100000">
+        </div>
+      </div>
+      <div class="breakdown" data-result="2"></div>
+    </div>
+  </div>
+  <div class="actions">
+    <button class="accent" id="findOptimalBtn">★ 最適額を自動探索(±30万で3パターン)</button>
+    <button class="secondary" id="resetBtn">リセット</button>
+  </div>
+</div>
+
+<!-- ⑥ 推移グラフ -->
+<div class="section">
+  <h2>⑥ 役員報酬額別 推移グラフ(賞与=0で描画)</h2>
+  <div class="chart-container">
+    <canvas id="chart"></canvas>
+  </div>
+  <div id="chartError" style="display:none; padding:30px; text-align:center; color:#c53030; background:#fff5f5; border:1px solid #fc8181; border-radius:6px; margin-top:10px; font-size:13px">
+    グラフを表示できませんでした(Chart.js の読み込みに失敗した可能性があります)。計算結果は上のカードでご確認ください。
+  </div>
+  <div class="chart-note">
+    <b>残余=内部留保+個人手取り(青)</b>が最大の月額が最適。負担合計(赤点線)=法人税等+所得税住民税+社保(本人+会社)。緑★=最適点、紫◇=現状、A/B/Cの位置をマーカー表示。
+  </div>
+</div>
+
+<!-- ⑦ 将来年金影響 -->
+<div class="section pension-section">
+  <h2>⑦ 将来の公的年金(基礎+厚生)への影響</h2>
+  <div class="input-grid office-only" style="margin-bottom:12px">
+    <div class="field">
+      <label>厚生年金 加入想定年数</label>
+      <input type="number" id="pensionYears" value="40" min="1" max="50" step="1">
+    </div>
+    <div class="field">
+      <label>計算方式(概算)</label>
+      <input type="text" value="老齢基礎年金 満額81.6万×加入年数/40 + 老齢厚生年金 平均標準報酬×5.481/1000×加入月数" readonly style="background:#f7fafc;font-size:11px">
+    </div>
+  </div>
+  <div class="pension-grid office-only" id="pensionGrid"></div>
+  <div class="customer-only" id="pensionSimple"></div>
+  <p class="notes office-only" style="margin-top:10px">
+    ※簡易計算。「老齢基礎年金(国民年金)」と「老齢厚生年金の報酬比例部分」の合計です。
+    実際には過去の標準報酬月額の再評価率、加給年金、経過的加算、繰上げ/繰下げ受給等で変動します。
+    <strong>役員報酬を変えても基礎年金は変わりません。差額はすべて厚生年金分です。</strong>
+  </p>
+</div>
+
+<!-- ⑧ 計算前提 -->
+<div class="section collapsible office-only">
+  <h2 class="collapsible-header">⑧ 計算前提・注意事項</h2>
+  <div class="collapsible-body notes" style="margin-top:10px">
+    <strong>■ 法人税等(中小法人・資本金1億円以下・外形標準対象外)</strong><br>
+    ・法人税: 課税所得800万円以下 15% / 800万円超 23.2%(軽減税率特例)<br>
+    ・地方法人税: 法人税額 × 10.3%<br>
+    ・法人住民税(法人税割): 法人税額 × 7.0%(標準税率)+ 均等割<br>
+    ・均等割(自動): 資本金1000万以下 50人以下 7万 / 50人超 14万 / 1000万超 50人以下 18万 / 50人超 20万<br>
+    ・法人事業税(標準): 400万以下 3.5% / 400-800万 5.3% / 800万超 7.0% 段階適用<br>
+    ・特別法人事業税: 基準法人所得割額 × 37%<br><br>
+
+    <strong>■ 個人所得税・住民税</strong><br>
+    ・給与所得控除: 令和8年度改正(最低保障74万円 + 収入69.1万円以上220万円未満の端数特例)<br>
+    ・基礎控除: 所得税104万円(132万円以下)〜62万円(655万円超2,350万円以下)の5段階(令和8年度改正、2,350万円超は逓減) / 住民税43万円(2,400万円以下、高所得逓減あり)<br>
+    ・配偶者控除・配偶者特別控除: 配偶者所得62万円以下は配偶者控除(一般38/33、老人48/38)、62万円超133万円以下は配偶者特別控除で段階適用(令和8年度に所得要件48万円→62万円へ引上げ)<br>
+    ・扶養控除: 一般38/33、特定63/45、老人同居58/45、老人別居48/38<br>
+    ・社会保険料控除: 本人負担額全額<br>
+    ・所得税: 超過累進5〜45% / 復興特別所得税 所得税 × 2.1%<br>
+    ・住民税: 所得割10% + 均等割5,000円<br><br>
+
+    <strong>■ 社会保険料(協会けんぽ・令和8年度)</strong><br>
+    ・健康保険料率: 都道府県別 / 介護保険料率 1.62%(40〜64歳)<br>
+    ・厚生年金保険料率: 18.30%(70歳未満)<br>
+    ・子ども・子育て支援金: 0.23%(全年齢・労使折半、令和8年4月分〜新設・健保に上乗せ)<br>
+    ・<strong>子ども・子育て拠出金: 0.36%(会社負担のみ)</strong><br>
+    ・標準報酬月額: 健保 1〜50等級(58千〜139万)/ 厚年 1〜32等級(88千〜65万)<br>
+    ・標準賞与額上限: 健保 年累計573万 / 厚年 1回150万(1000円未満切捨)<br>
+    ・労使折半(子育て拠出金除く)。役員のため雇用・労災は対象外<br><br>
+
+    <strong>■ 将来年金概算(基礎+厚生)</strong><br>
+    ・<strong>老齢基礎年金</strong>: 満額 847,300円/年(令和8年度)× 加入年数 ÷ 40年<br>
+    ・<strong>老齢厚生年金(報酬比例)</strong>: 平均標準報酬月額 × 5.481/1000 × 加入月数<br>
+    ・上記2つの合計を月額表示。役員報酬を変えても基礎年金は不変(差額はすべて厚生年金部分)<br>
+    ・現状の月額・賞与を継続支給した前提の単純推計。加給年金、経過的加算等は含まず<br><br>
+
+    <strong>※ 数値は概算です。実際の税額・社保料・年金額は税理士・社労士にご確認ください。</strong>
+  </div>
+</div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+/* ==== TAXCORE:BEGIN v=R8-2026a 自動生成・直接編集禁止（src/taxcore.jsを編集→node build.js） ==== */
+/* =========================================================================
+ * 税制共通コア(taxcore) - src/taxcore.js
+ * =========================================================================
+ *
+ * 【適用年度・施行日】
+ *   対象年度: 令和8年分（2026年）所得税 ／ 令和8年度 社会保険
+ *   令和8年度税制改正: 令和8年12月1日施行・令和8年分以後の所得税に適用
+ *     （年間シミュレーションはすべて改正後の値を使用する）
+ *   バージョン文字列: R8-2026a
+ *
+ * 【出典（一次情報）】※詳細URLは SPEC_R8.md §7 を参照
+ *   1. 国税庁「令和8年度税制改正による所得税の基礎控除の引上げ等について」
+ *   2. 国税庁「令和8年4月 源泉所得税の改正のあらまし」
+ *   3. 国税庁「令和8年度税制改正（基礎控除の引上げ等関係）Q&A」（令和8年5月）
+ *   4. 協会けんぽ「令和8年度 都道府県単位保険料率」
+ *   5. 日本年金機構「令和8年4月分からの年金額等について」
+ *   6. 日本年金機構（X公式）「令和8年度の子ども・子育て拠出金率は0.36%」
+ *   7. 厚生労働省「令和8年度 雇用保険料率」
+ *
+ * 【年度更新の方法】
+ *   年度が変わったら SPEC_R8.md（後継の SPEC_R9.md 等）を一次情報で確認のうえ、
+ *   このファイル（src/taxcore.js）だけを編集し、TAXCORE.version / TAXCORE.nendo
+ *   を更新する。編集後は必ず
+ *     1) node test/core-test.js   （新年度の期待値に差し替えて全件PASSを確認）
+ *     2) node build.js            （各アプリのマーカー区間へ反映）
+ *     3) node build.js --check    （反映漏れ・version不一致がないか確認）
+ *   の順に実行する。詳細は README.md を参照。
+ *
+ * 【禁止事項】
+ *   - 外部ライブラリ・CDNは使用しない（純粋JS・ES2018程度）。
+ *   - 計算関数の内部で document / window など DOM API を参照しない
+ *     （Node.js からも require で使えることを保証するため）。
+ *   - 数値はすべて SPEC_R8.md から転記したものであり、記憶による補完は行っていない
+ *     （未実装・要確認点は README.md および導入時の報告に明記）。
+ *
+ * 【丸めルールの大原則（本ファイル全体で共通）】
+ *   - 所得税の課税所得: 1,000円未満切捨て
+ *   - 住民税の課税所得: 1,000円未満切捨て
+ *   - 各種控除額・保険料・税額: 最終的に円未満切捨て
+ *   - 社会保険料: 標準報酬（等級表）方式。月次の各項目を円未満切捨てしてから×12
+ * ========================================================================= */
+
+(function () {
+  'use strict';
+
+  // =========================================================================
+  // 内部ユーティリティ（DOM APIは一切使用しない）
+  // =========================================================================
+
+  // 値が未指定(undefined/null)ならfallbackを返す。0や''は有効な指定値として扱う。
+  function numOr(v, fallback) {
+    return (v === undefined || v === null) ? fallback : v;
+  }
+
+  // 浮動小数点誤差対策（重要）:
+  // 例えば 300000 * (9.85/100) は数学的には 29550 だが、2進浮動小数点では
+  // 29549.999999999996 になる（9.85%や1.021のような10進小数は2進数で
+  // 正確に表現できないため）。これをそのまま Math.floor すると 29549 という
+  // 誤った値になってしまう。本ライブラリの税率・保険料率は小数点以下最大4桁
+  // なので、円未満切捨てのすべての箇所でこの極小イプシロンを加算してから
+  // 切り捨てることで、生じうる誤差(1e-9〜1e-12オーダー)を安全に吸収する
+  // （正当な端数はイプシロンよりずっと大きいため、切り捨てるべき端数を
+  // 誤って繰り上げてしまうことはない）。
+  var EPS = 1e-6;
+  function floorYen(x) {
+    return Math.floor(x + EPS);
+  }
+
+  // 指定した単位未満を切り捨てる（例: floorAt(1234, 1000) === 1000）
+  function floorAt(value, unit) {
+    return floorYen(value / unit) * unit;
+  }
+
+  // =========================================================================
+  // TAXCORE.C ― 定数集約（数値の一次ソースは SPEC_R8.md）
+  // =========================================================================
+  var C = {};
+
+  // -------------------------------------------------------------------------
+  // §1-4 所得税 速算表（令和8年分・変更なし）＋ 復興特別所得税
+  // 適用: 令和8年分以後（復興税は2037年分まで上乗せ）
+  // -------------------------------------------------------------------------
+  C.sokusan = {
+    fukkouRate: 1.021, // 復興特別所得税（2.1%上乗せ・2037年分まで）
+    brackets: [
+      { max: 1950000, rate: 0.05, koujo: 0 },
+      { max: 3300000, rate: 0.10, koujo: 97500 },
+      { max: 6950000, rate: 0.20, koujo: 427500 },
+      { max: 9000000, rate: 0.23, koujo: 636000 },
+      { max: 18000000, rate: 0.33, koujo: 1536000 },
+      { max: 40000000, rate: 0.40, koujo: 2796000 },
+      { max: Infinity, rate: 0.45, koujo: 4796000 }
+    ]
+  };
+
+  // -------------------------------------------------------------------------
+  // §1-1・1-2 基礎控除（令和8・9年分）
+  // 所得税: 132万以下が特例加算により104万円（62万＋特例42万）に拡充
+  // 住民税: 改正なし（地方税法）
+  // -------------------------------------------------------------------------
+  C.kisoKoujo = {
+    shotoku: [
+      { max: 1320000, v: 1040000 },   // 132万円以下(62万+特例42万)
+      { max: 3360000, v: 880000 },    // 132万円超336万円以下
+      { max: 4890000, v: 680000 },    // 336万円超489万円以下
+      { max: 6550000, v: 670000 },    // 489万円超655万円以下(62万+5万)
+      { max: 23500000, v: 620000 },   // 655万円超2,350万円以下
+      { max: 24000000, v: 480000 },   // 2,350万円超2,400万円以下(改正なし)
+      { max: 24500000, v: 320000 },   // 2,400万円超2,450万円以下
+      { max: 25000000, v: 160000 },   // 2,450万円超2,500万円以下
+      { max: Infinity, v: 0 }         // 2,500万円超
+    ],
+    jumin: [
+      { max: 24000000, v: 430000 },   // 合計所得2,400万円以下
+      { max: 24500000, v: 290000 },   // 〜2,450万円
+      { max: 25000000, v: 150000 },   // 〜2,500万円
+      { max: Infinity, v: 0 }
+    ]
+  };
+
+  // -------------------------------------------------------------------------
+  // §1-3 給与所得控除（令和8・9年分）＋ 端数特例
+  // 190万円超220万円以下と220万円超360万円以下は同一式(収入×30%+8万)のため統合
+  // -------------------------------------------------------------------------
+  C.kyuyoKoujo = {
+    teigakuMax: 1900000, teigaku: 740000,          // 190万円以下: 定額74万円(最低保障)
+    mid1Max: 3600000, mid1Rate: 0.3, mid1Add: 80000,   // 190万円超360万円以下: 収入×30%+8万円
+    mid2Max: 6600000, mid2Rate: 0.2, mid2Add: 440000,  // 360万円超660万円以下: 収入×20%+44万円
+    mid3Max: 8500000, mid3Rate: 0.1, mid3Add: 1100000, // 660万円超850万円以下: 収入×10%+110万円
+    jougen: 1950000,                                    // 850万円超: 195万円(上限)
+    // 端数特例（令和8・9年分限定）: 収入69.1万円以上220万円未満は、上のイ・ロの式に
+    // かかわらず「給与所得」を直接下表で確定する（kyuyoShotoku側で参照）。
+    tokurei: {
+      min: 691000, max: 2200000,   // 適用範囲 [69.1万, 220万)
+      zeroMax: 741000,             // 69.1万以上74.1万未満 → 0円
+      linearMax: 2191000,          // 74.1万以上219.1万未満 → 収入-740,000円
+      step1Max: 2193000, step1V: 1451000, // 219.1万以上219.3万未満 → 1,451,000円
+      step2Max: 2196000, step2V: 1453000, // 219.3万以上219.6万未満 → 1,453,000円
+      step3V: 1456000                      // 219.6万以上220万未満   → 1,456,000円
+    }
+  };
+
+  // -------------------------------------------------------------------------
+  // §1-5〜1-7 配偶者控除・配偶者特別控除（令和8年分・改正後）
+  // 所得要件: 62万円以下=配偶者控除／62万円超133万円以下=配偶者特別控除
+  // tier index: 0=所得者合計所得900万以下 / 1=900万超950万以下 / 2=950万超1000万以下
+  // -------------------------------------------------------------------------
+  C.haigu = {
+    kihonMax: 620000,     // 配偶者控除(定額)の上限(62万円以下)
+    tokubetsuMax: 1330000, // 配偶者特別控除の上限(133万円超は0)
+    // 配偶者控除(所得税) 額は改正なし・要件のみ62万に変更
+    kihon: {
+      general: [380000, 260000, 130000],
+      elderly: [480000, 320000, 160000] // 老人控除対象配偶者(70歳以上)
+    },
+    // 配偶者控除(住民税) 33万/38万、逓減22/26万・11/13万（仕様書1-6注記）
+    kihonJumin: {
+      general: [330000, 220000, 110000],
+      elderly: [380000, 260000, 130000]
+    },
+    // 配偶者特別控除(所得税) 下限のみ58万→62万に変更、額は令和7年分と同一構造
+    // (lo, hi] の範囲。88-90万・90-95万行はセル結合のため 62万超95万以下を1行に統合。
+    tokubetsu: [
+      { lo: 620000, hi: 950000, v: [380000, 260000, 130000] },
+      { lo: 950000, hi: 1000000, v: [360000, 240000, 120000] },
+      { lo: 1000000, hi: 1050000, v: [310000, 210000, 110000] },
+      { lo: 1050000, hi: 1100000, v: [260000, 180000, 90000] },
+      { lo: 1100000, hi: 1150000, v: [210000, 140000, 70000] },
+      { lo: 1150000, hi: 1200000, v: [160000, 110000, 60000] },
+      { lo: 1200000, hi: 1250000, v: [110000, 80000, 40000] },
+      { lo: 1250000, hi: 1300000, v: [60000, 40000, 20000] },
+      { lo: 1300000, hi: 1330000, v: [30000, 20000, 10000] }
+    ],
+    // 配偶者特別控除(住民税) 既存アプリ(#4 jinteki・#3 SPOUSE_SPECIAL_RESIDENT)の
+    // 構造を踏襲し、下限のみ48万超→62万超に変更(上限33万の従来体系・仕様書1-7注記)
+    tokubetsuJumin: [
+      { lo: 620000, hi: 1000000, v: [330000, 220000, 110000] },
+      { lo: 1000000, hi: 1050000, v: [310000, 210000, 110000] },
+      { lo: 1050000, hi: 1100000, v: [260000, 180000, 90000] },
+      { lo: 1100000, hi: 1150000, v: [210000, 140000, 70000] },
+      { lo: 1150000, hi: 1200000, v: [160000, 110000, 60000] },
+      { lo: 1200000, hi: 1250000, v: [110000, 80000, 40000] },
+      { lo: 1250000, hi: 1300000, v: [60000, 40000, 20000] },
+      { lo: 1300000, hi: 1330000, v: [30000, 20000, 10000] }
+    ]
+  };
+
+  // -------------------------------------------------------------------------
+  // §1-8 特定親族特別控除（令和8年分・改正後、所得税）
+  // 所得者側の所得制限なし。住民税版は45万円上限にクリップ(関数側で対応)
+  // -------------------------------------------------------------------------
+  C.tokuteiShinzoku = [
+    { lo: 620000, hi: 850000, v: 630000 },
+    { lo: 850000, hi: 900000, v: 610000 },
+    { lo: 900000, hi: 950000, v: 510000 },
+    { lo: 950000, hi: 1000000, v: 410000 },
+    { lo: 1000000, hi: 1050000, v: 310000 },
+    { lo: 1050000, hi: 1100000, v: 210000 },
+    { lo: 1100000, hi: 1150000, v: 110000 },
+    { lo: 1150000, hi: 1200000, v: 60000 },
+    { lo: 1200000, hi: 1230000, v: 30000 }
+  ];
+  C.tokuteiShinzokuJuminCap = 450000; // 住民税は所得税額をこの上限でクリップ
+
+  // -------------------------------------------------------------------------
+  // §1-9 扶養控除額（額は改正なし）
+  // -------------------------------------------------------------------------
+  C.fuyo = {
+    general: { income: 380000, resident: 330000 },      // 一般の控除対象扶養親族
+    special: { income: 630000, resident: 450000 },      // 特定扶養親族(19〜22歳)
+    elderlyLive: { income: 580000, resident: 450000 },  // 老人扶養親族(同居)
+    elderlyOther: { income: 480000, resident: 380000 }  // 老人扶養親族(別居)
+  };
+
+  // -------------------------------------------------------------------------
+  // §2 住民税
+  // -------------------------------------------------------------------------
+  C.jumin = {
+    shotokuwariRate: 0.10, // 所得割 標準税率(市町村6%+道府県4%)
+    // 均等割: 標準プロファイル=市3,500+県1,500+森林環境税1,000=6,000円
+    //         水戸プロファイル=6,000円(#4現行値を踏襲)
+    kintouwari: { standard: 6000, mito: 6000 },
+    kintouwariBreakdownStandard: { shi: 3500, ken: 1500, shinrin: 1000 }
+  };
+
+  // -------------------------------------------------------------------------
+  // §3-1 健康保険料率（協会けんぽ・令和8年3月分〜・47都道府県・労使折半）
+  // 原資料の%表記をそのまま保持(次年度更新時の照合用)。小数はロード時に自動生成。
+  // -------------------------------------------------------------------------
+  var KENPO_RATES_PERCENT = {
+    hokkaido: 10.28, aomori: 9.85, iwate: 9.51, miyagi: 10.10, akita: 10.01, yamagata: 9.75, fukushima: 9.50,
+    ibaraki: 9.52, tochigi: 9.82, gunma: 9.68, saitama: 9.67, chiba: 9.73, tokyo: 9.85, kanagawa: 9.92,
+    niigata: 9.21, toyama: 9.59, ishikawa: 9.70, fukui: 9.71, yamanashi: 9.55, nagano: 9.63,
+    gifu: 9.80, shizuoka: 9.61, aichi: 9.93, mie: 9.77,
+    shiga: 9.88, kyoto: 9.89, osaka: 10.13, hyogo: 10.12, nara: 9.91, wakayama: 10.06,
+    tottori: 9.86, shimane: 9.94, okayama: 10.05, hiroshima: 9.78, yamaguchi: 10.15,
+    tokushima: 10.24, kagawa: 10.02, ehime: 9.98, kochi: 10.05,
+    fukuoka: 10.11, saga: 10.55, nagasaki: 10.06, kumamoto: 10.08, oita: 10.08, miyazaki: 9.77, kagoshima: 10.13, okinawa: 9.44
+  };
+
+  // -------------------------------------------------------------------------
+  // §3-2〜3-3 社会保険 その他料率・等級表
+  // -------------------------------------------------------------------------
+  C.hoken = {
+    kenpoRatesPercent: KENPO_RATES_PERCENT, // %表記(原資料そのまま・検証用)
+    kenpoRates: {},                          // 小数表記(下でロード時に自動生成)
+    kaigo: 0.0162,     // 介護保険料率(40〜64歳・全国一律・R8年3月分〜・労使折半)
+    shien: 0.0023,     // 子ども・子育て支援金率(全年齢・R8年4月分〜・労使折半・健保に上乗せ)
+    kounen: 0.183,     // 厚生年金保険料率(平成29年9月分〜固定・労使折半)
+    kyoshutsu: 0.0036, // 子ども・子育て拠出金率(R8年4月〜据置・全額事業主・厚年標準報酬×料率)
+    koyouK: 0.005,     // 雇用保険料率 本人負担(一般の事業・R8年4月〜R9年3月)
+    koyouH: 0.0085,    // 雇用保険料率 事業主負担(同上)
+    rousai: 0.003,     // 労災保険料率(既存#4踏襲・簡易固定・全額事業主)
+    bonusHealthAnnualCap: 5730000, // 健保 標準賞与額 年度累計上限(573万円)
+    bonusPensionPerCap: 1500000,   // 厚年 標準賞与額 1回あたり上限(150万円)
+
+    // 健康保険 標準報酬月額 等級表(50等級・58,000〜1,390,000円)
+    // 出典: 役員報酬シミュレーター.html の HEALTH_GRADES 定数(850〜864行目)をそのまま移植。
+    // 各行は [報酬月額の下限(以上), 上限(未満), 標準報酬月額]。R8年度変更なし。
+    healthGrades: [
+      [0, 63000, 58000], [63000, 73000, 68000], [73000, 83000, 78000], [83000, 93000, 88000],
+      [93000, 101000, 98000], [101000, 107000, 104000], [107000, 114000, 110000], [114000, 122000, 118000],
+      [122000, 130000, 126000], [130000, 138000, 134000], [138000, 146000, 142000], [146000, 155000, 150000],
+      [155000, 165000, 160000], [165000, 175000, 170000], [175000, 185000, 180000], [185000, 195000, 190000],
+      [195000, 210000, 200000], [210000, 230000, 220000], [230000, 250000, 240000], [250000, 270000, 260000],
+      [270000, 290000, 280000], [290000, 310000, 300000], [310000, 330000, 320000], [330000, 350000, 340000],
+      [350000, 370000, 360000], [370000, 395000, 380000], [395000, 425000, 410000], [425000, 455000, 440000],
+      [455000, 485000, 470000], [485000, 515000, 500000], [515000, 545000, 530000], [545000, 575000, 560000],
+      [575000, 605000, 590000], [605000, 635000, 620000], [635000, 665000, 650000], [665000, 695000, 680000],
+      [695000, 730000, 710000], [730000, 770000, 750000], [770000, 810000, 790000], [810000, 855000, 830000],
+      [855000, 905000, 880000], [905000, 955000, 930000], [955000, 1005000, 980000], [1005000, 1055000, 1030000],
+      [1055000, 1115000, 1090000], [1115000, 1175000, 1150000], [1175000, 1235000, 1210000],
+      [1235000, 1295000, 1270000], [1295000, 1355000, 1330000], [1355000, Infinity, 1390000]
+    ],
+
+    // 厚生年金 標準報酬月額 等級表(32等級・88,000〜650,000円)
+    // 出典: 役員報酬シミュレーター.html の PENSION_GRADES 定数(866〜875行目)をそのまま移植。
+    // 【将来予定】2027年(令和9年)9月から厚生年金の標準報酬月額上限が段階的引き上げ（法定済み）。
+    //   年度更新時はこの等級表の最終行(上限650,000円)を要確認。
+    pensionGrades: [
+      [0, 93000, 88000], [93000, 101000, 98000], [101000, 107000, 104000], [107000, 114000, 110000],
+      [114000, 122000, 118000], [122000, 130000, 126000], [130000, 138000, 134000], [138000, 146000, 142000],
+      [146000, 155000, 150000], [155000, 165000, 160000], [165000, 175000, 170000], [175000, 185000, 180000],
+      [185000, 195000, 190000], [195000, 210000, 200000], [210000, 230000, 220000], [230000, 250000, 240000],
+      [250000, 270000, 260000], [270000, 290000, 280000], [290000, 310000, 300000], [310000, 330000, 320000],
+      [330000, 350000, 340000], [350000, 370000, 360000], [370000, 395000, 380000], [395000, 425000, 410000],
+      [425000, 455000, 440000], [455000, 485000, 470000], [485000, 515000, 500000], [515000, 545000, 530000],
+      [545000, 575000, 560000], [575000, 605000, 590000], [605000, 635000, 620000], [635000, Infinity, 650000]
+    ]
+  };
+  // 47都道府県の小数表記を生成(kenpoRatesPercent ÷ 100)。手計算を避け丸め誤りを防ぐ。
+  Object.keys(C.hoken.kenpoRatesPercent).forEach(function (pref) {
+    C.hoken.kenpoRates[pref] = C.hoken.kenpoRatesPercent[pref] / 100;
+  });
+
+  // -------------------------------------------------------------------------
+  // §3-4 国民年金・老齢基礎年金・報酬比例乗率
+  // -------------------------------------------------------------------------
+  C.kokunen = {
+    monthly: 17920, // 国民年金保険料(R8年度・月額)　※参考: R9年度は18,290円
+    annual: 215040  // 17,920円×12か月
+  };
+  C.kisoNenkin = 847300; // 老齢基礎年金 満額(年額・R8年度・S31.4.2以後生まれ)
+  C.houseiHiritsu = 5.481 / 1000; // 厚生年金 報酬比例部分の乗率(従来どおり)
+
+  // -------------------------------------------------------------------------
+  // §3-4 国民健康保険 プロファイル
+  // -------------------------------------------------------------------------
+  C.kokuho = {
+    kihonKoujo: 430000, // 賦課基準額 = 所得 − 43万円 (standard/mito共通)
+    // standard: 全国概算プロファイル(#9踏襲)
+    standard: {
+      shotokuRate: 0.095, kintou: 50000,          // 所得割9.5%＋均等割50,000円
+      kaigoShotokuRate: 0.020, kaigoKintou: 16000, // 介護分(40〜64歳のみ)所得割2.0%＋均等割16,000円
+      cap: 1090000                                  // 年額上限109万円
+    },
+    // mito: 水戸市R8プロファイル(#4踏襲)。医療/支援/介護/子どもの4区分、各区分に上限。
+    mito: {
+      iryou: { rate: 0.0785, kintou: 31600, cap: 670000 },   // 医療分(上限67万)
+      shien: { rate: 0.0350, kintou: 13700, cap: 260000 },   // 支援分(上限26万)
+      kaigo: { rate: 0.0237, kintou: 16300, cap: 170000 },   // 介護分(40〜64歳のみ・上限17万)
+      kodomo: { rate: 0.0023, kintou: 1700, cap: 30000 }     // こども・子育て分(上限3万)
+    }
+  };
+
+  // -------------------------------------------------------------------------
+  // §4 法人税等（変更なし・#4踏襲）
+  // -------------------------------------------------------------------------
+  C.houjin = {
+    houjinzeiCap: 8000000, houjinzeiRateLow: 0.15, houjinzeiRateHigh: 0.232, // 法人税
+    chihouRate: 0.103,                                                       // 地方法人税(法人税×10.3%)
+    jigyouCap1: 4000000, jigyouCap2: 8000000,                                // 法人事業税 3段階
+    jigyouRate1: 0.035, jigyouRate2: 0.053, jigyouRate3: 0.070,
+    tokubetsuRate: 0.37,                                                     // 特別法人事業税(事業税×37%)
+    // 法人住民税(法人税割・均等割) 資本金1,000万以下・従業員50人以下の標準ケース
+    standard: { zeiwariRate: 0.070, kintou: 70000 },
+    mito: { zeiwariRate: 0.094, kintou: 82000 }
+  };
+
+  // =========================================================================
+  // 公開関数 ― §1 所得税
+  // =========================================================================
+
+  // 給与所得控除額（速算表そのものの値。§1-3本則のみ、端数特例は含まない）
+  // 【注意】190万円超220万円未満の範囲は、実際の給与所得は端数特例により
+  // 「収入-740,000円」等に固定される（kyuyoShotoku参照）。この関数は法令上の
+  // 控除額(速算表の値)を返すものであり、所得 = 収入 - kyuyoKoujo(収入) という
+  // 単純な引き算では端数特例の範囲で正しい所得にならない。所得を求める場合は
+  // 必ず kyuyoShotoku() を使うこと。
+  function kyuyoKoujo(shunyu) {
+    shunyu = Math.max(0, Number(shunyu) || 0);
+    var K = C.kyuyoKoujo;
+    if (shunyu <= K.teigakuMax) return Math.min(shunyu, K.teigaku); // 収入に満たない場合は収入と同額
+    if (shunyu <= K.mid1Max) return floorYen(shunyu * K.mid1Rate + K.mid1Add);
+    if (shunyu <= K.mid2Max) return floorYen(shunyu * K.mid2Rate + K.mid2Add);
+    if (shunyu <= K.mid3Max) return floorYen(shunyu * K.mid3Rate + K.mid3Add);
+    return K.jougen;
+  }
+
+  // 給与所得（端数特例を内蔵した最終値。所得を求めるときは常にこちらを使う）
+  function kyuyoShotoku(shunyu) {
+    shunyu = Math.max(0, Number(shunyu) || 0);
+    var T = C.kyuyoKoujo.tokurei;
+    if (shunyu >= T.min && shunyu < T.max) {
+      // 端数特例（令和8・9年分・収入69.1万円以上220万円未満）
+      if (shunyu < T.zeroMax) return 0;
+      if (shunyu < T.linearMax) return shunyu - C.kyuyoKoujo.teigaku;
+      if (shunyu < T.step1Max) return T.step1V;
+      if (shunyu < T.step2Max) return T.step2V;
+      return T.step3V; // 219.6万以上220万未満(T.max未満)
+    }
+    return Math.max(0, shunyu - kyuyoKoujo(shunyu));
+  }
+
+  // 基礎控除（所得税）
+  function kisoShotoku(goukei) {
+    goukei = Number(goukei) || 0;
+    var list = C.kisoKoujo.shotoku;
+    for (var i = 0; i < list.length; i++) { if (goukei <= list[i].max) return list[i].v; }
+    return 0;
+  }
+
+  // 基礎控除（住民税）
+  function kisoJumin(goukei) {
+    goukei = Number(goukei) || 0;
+    var list = C.kisoKoujo.jumin;
+    for (var i = 0; i < list.length; i++) { if (goukei <= list[i].max) return list[i].v; }
+    return 0;
+  }
+
+  // 所得税額（課税所得→1,000円未満切捨て→速算表→×1.021(復興税)→円未満切捨て）
+  function shotokuzei(kazei) {
+    kazei = Math.max(0, Number(kazei) || 0);
+    var kazeiF = floorAt(kazei, 1000);
+    var b = C.sokusan.brackets;
+    var rate = 0, koujo = 0, i;
+    for (i = 0; i < b.length; i++) { if (kazeiF <= b[i].max) { rate = b[i].rate; koujo = b[i].koujo; break; } }
+    var base = Math.max(0, kazeiF * rate - koujo);
+    return floorYen(base * C.sokusan.fukkouRate);
+  }
+
+  // 住民税所得割（課税所得→1,000円未満切捨て→rate乗算→円未満切捨て。rate省略時0.10）
+  function juminShotokuwari(kazei, rate) {
+    kazei = Math.max(0, Number(kazei) || 0);
+    rate = (rate === undefined || rate === null) ? C.jumin.shotokuwariRate : rate;
+    var kazeiF = floorAt(kazei, 1000);
+    return floorYen(kazeiF * rate);
+  }
+
+  // 所得者の合計所得金額から配偶者控除の逓減tierを求める(0/1/2)。1,000万超はnull。
+  function spouseIncomeTier(taxpayerGoukei) {
+    if (taxpayerGoukei <= 9000000) return 0;
+    if (taxpayerGoukei <= 9500000) return 1;
+    if (taxpayerGoukei <= 10000000) return 2;
+    return null;
+  }
+
+  // 配偶者控除＋配偶者特別控除の一体判定（所得税）
+  // opt.rojin=true: 老人控除対象配偶者(70歳以上)。配偶者特別控除は年齢区分なし(共通)。
+  function haiguKoujo(shotokushaGoukei, haiguGoukei, opt) {
+    opt = opt || {};
+    shotokushaGoukei = Number(shotokushaGoukei) || 0;
+    haiguGoukei = Number(haiguGoukei) || 0;
+    var tier = spouseIncomeTier(shotokushaGoukei);
+    if (tier === null) return 0;
+    if (haiguGoukei <= C.haigu.kihonMax) {
+      var table = opt.rojin ? C.haigu.kihon.elderly : C.haigu.kihon.general;
+      return table[tier];
+    }
+    if (haiguGoukei <= C.haigu.tokubetsuMax) {
+      var rows = C.haigu.tokubetsu;
+      for (var i = 0; i < rows.length; i++) {
+        if (haiguGoukei > rows[i].lo && haiguGoukei <= rows[i].hi) return rows[i].v[tier];
+      }
+    }
+    return 0;
+  }
+
+  // 配偶者控除＋配偶者特別控除の一体判定（住民税版）
+  function haiguKoujoJumin(shotokushaGoukei, haiguGoukei, opt) {
+    opt = opt || {};
+    shotokushaGoukei = Number(shotokushaGoukei) || 0;
+    haiguGoukei = Number(haiguGoukei) || 0;
+    var tier = spouseIncomeTier(shotokushaGoukei);
+    if (tier === null) return 0;
+    if (haiguGoukei <= C.haigu.kihonMax) {
+      var table = opt.rojin ? C.haigu.kihonJumin.elderly : C.haigu.kihonJumin.general;
+      return table[tier];
+    }
+    if (haiguGoukei <= C.haigu.tokubetsuMax) {
+      var rows = C.haigu.tokubetsuJumin;
+      for (var i = 0; i < rows.length; i++) {
+        if (haiguGoukei > rows[i].lo && haiguGoukei <= rows[i].hi) return rows[i].v[tier];
+      }
+    }
+    return 0;
+  }
+
+  // 特定親族特別控除（所得税）。所得者側の所得制限なし。
+  function tokuteiShinzoku(shinzokuGoukei) {
+    shinzokuGoukei = Number(shinzokuGoukei) || 0;
+    var rows = C.tokuteiShinzoku;
+    for (var i = 0; i < rows.length; i++) {
+      if (shinzokuGoukei > rows[i].lo && shinzokuGoukei <= rows[i].hi) return rows[i].v;
+    }
+    return 0; // 62万円以下 または 123万円超
+  }
+
+  // 特定親族特別控除（住民税版）。所得税額の表を45万円上限にクリップ。
+  function tokuteiShinzokuJumin(shinzokuGoukei) {
+    return Math.min(tokuteiShinzoku(shinzokuGoukei), C.tokuteiShinzokuJuminCap);
+  }
+
+  // 扶養控除額オブジェクト（呼び出し側での書き換え事故を避けるため複製を返す）
+  function fuyoKoujoTable() {
+    var out = {};
+    Object.keys(C.fuyo).forEach(function (k) {
+      out[k] = { income: C.fuyo[k].income, resident: C.fuyo[k].resident };
+    });
+    return out;
+  }
+
+  // =========================================================================
+  // 公開関数 ― §3 社会保険
+  // =========================================================================
+
+  // 標準報酬月額（健康保険・50等級）
+  function gradeKenpo(monthly) {
+    monthly = Number(monthly) || 0;
+    var t = C.hoken.healthGrades;
+    for (var i = 0; i < t.length; i++) { if (monthly >= t[i][0] && monthly < t[i][1]) return t[i][2]; }
+    return t[t.length - 1][2];
+  }
+
+  // 標準報酬月額（厚生年金・32等級）
+  function gradeKousei(monthly) {
+    monthly = Number(monthly) || 0;
+    var t = C.hoken.pensionGrades;
+    for (var i = 0; i < t.length; i++) { if (monthly >= t[i][0] && monthly < t[i][1]) return t[i][2]; }
+    return t[t.length - 1][2];
+  }
+
+  // 47都道府県の健保料率マップ（%でなく小数）。複製を返す。
+  function prefRates() {
+    var out = {};
+    Object.keys(C.hoken.kenpoRates).forEach(function (k) { out[k] = C.hoken.kenpoRates[k]; });
+    return out;
+  }
+
+  // 標準報酬base×rateを労使折半し、それぞれ円未満切捨て(月額)。折半のため通常同額。
+  function splitMonthly(std, rate) {
+    var half = floorYen(std * rate / 2);
+    return { honnin: half, kaisha: half };
+  }
+
+  // 社会保険料（月額給与ベース・年額で返す）
+  // opt: { pref:'ibaraki'等の47キー, rates:{kenpo,kaigo,shien,kounen,kyoshutsu,koyouK,koyouH}上書き用 }
+  // ・介護保険は40歳以上65歳未満のみ(第2号被保険者)
+  // ・厚生年金は70歳未満のみ(70歳以上は資格喪失)
+  // ・子ども子育て拠出金(0.36%)は全額事業主負担、厚生年金の標準報酬がベース
+  // ・雇用保険(koyouK/koyouH)は「社会保険」の範囲外(労働保険)のため honnin/kaisha の
+  //   合計には含めず、breakdown.koyou に参考値としてのみ格納する
+  //   (実際の月額賃金ベースで計算。標準報酬の等級表は健保・厚年専用のため使わない)。
+  //   ※本人/会社の合計に労災・雇用保険を含めない扱いは、仕様書§5の検収ケース
+  //     「社保（東京・月30万・45歳）」の内訳(11.70%=健保9.85+支援0.23+介護1.62のみ)
+  //     と一致させるため。
+  function shakaiHoken(monthly, age, opt) {
+    opt = opt || {};
+    monthly = Number(monthly) || 0;
+    age = Number(age) || 0;
+    var pref = opt.pref || 'tokyo'; // 都道府県未指定時のデフォルト(仕様書に既定値の規定なし。呼出側での明示指定を推奨)
+    var r = opt.rates || {};
+    var kenpoRate = numOr(r.kenpo, C.hoken.kenpoRates[pref]);
+    var kaigoRate = numOr(r.kaigo, C.hoken.kaigo);
+    var shienRate = numOr(r.shien, C.hoken.shien);
+    var kounenRate = numOr(r.kounen, C.hoken.kounen);
+    var kyoshutsuRate = numOr(r.kyoshutsu, C.hoken.kyoshutsu);
+    var koyouKRate = numOr(r.koyouK, C.hoken.koyouK);
+    var koyouHRate = numOr(r.koyouH, C.hoken.koyouH);
+
+    var kaigoTaisho = (age >= 40 && age < 65);
+    var kouseiTaisho = (age < 70);
+
+    var stdH = monthly > 0 ? gradeKenpo(monthly) : 0;
+    var stdP = monthly > 0 ? gradeKousei(monthly) : 0;
+
+    var kenpo = splitMonthly(stdH, kenpoRate);
+    var kaigo = kaigoTaisho ? splitMonthly(stdH, kaigoRate) : { honnin: 0, kaisha: 0 };
+    var shien = splitMonthly(stdH, shienRate);
+    var kounen = kouseiTaisho ? splitMonthly(stdP, kounenRate) : { honnin: 0, kaisha: 0 };
+    var kyoshutsuMonthly = kouseiTaisho ? floorYen(stdP * kyoshutsuRate) : 0; // 会社のみ全額負担
+    var koyou = {
+      honnin: floorYen(monthly * koyouKRate),
+      kaisha: floorYen(monthly * koyouHRate)
+    };
+
+    function y(m) { return m * 12; } // 月額→年額
+
+    var honnin = y(kenpo.honnin + kaigo.honnin + shien.honnin + kounen.honnin);
+    var kaisha = y(kenpo.kaisha + kaigo.kaisha + shien.kaisha + kounen.kaisha + kyoshutsuMonthly);
+
+    return {
+      honnin: honnin,
+      kaisha: kaisha,
+      breakdown: {
+        kenpo: { honnin: y(kenpo.honnin), kaisha: y(kenpo.kaisha) },
+        kaigo: { honnin: y(kaigo.honnin), kaisha: y(kaigo.kaisha) },
+        shien: { honnin: y(shien.honnin), kaisha: y(shien.kaisha) },
+        kounen: { honnin: y(kounen.honnin), kaisha: y(kounen.kaisha) },
+        kyoshutsu: y(kyoshutsuMonthly),
+        koyou: { honnin: y(koyou.honnin), kaisha: y(koyou.kaisha) }, // 参考値(合計に含まない)
+        stdKenpo: stdH, stdKousei: stdP, pref: pref
+      }
+    };
+  }
+
+  // 賞与分の社会保険料（1回分。年額換算(×12)はしない）
+  // opt: { pref, rates:{...同上}, ytdKenpoBonus: 健保の年度累計標準賞与額(このボーナスより前) }
+  // ・標準賞与額 = 1,000円未満切捨て
+  // ・健保は年度累計573万円上限（ytdKenpoBonusを差し引いた残り枠でこのボーナス分を判定）
+  // ・厚年は1回ごとに150万円上限
+  function shakaiHokenBonus(bonusTotal, age, opt) {
+    opt = opt || {};
+    bonusTotal = Math.max(0, Number(bonusTotal) || 0);
+    age = Number(age) || 0;
+    var pref = opt.pref || 'tokyo';
+    var r = opt.rates || {};
+    var kenpoRate = numOr(r.kenpo, C.hoken.kenpoRates[pref]);
+    var kaigoRate = numOr(r.kaigo, C.hoken.kaigo);
+    var shienRate = numOr(r.shien, C.hoken.shien);
+    var kounenRate = numOr(r.kounen, C.hoken.kounen);
+    var kyoshutsuRate = numOr(r.kyoshutsu, C.hoken.kyoshutsu);
+
+    var kaigoTaisho = (age >= 40 && age < 65);
+    var kouseiTaisho = (age < 70);
+
+    var std = floorAt(bonusTotal, 1000); // 標準賞与額
+    var ytd = Math.max(0, Number(opt.ytdKenpoBonus) || 0);
+    var kenpoBase = Math.max(0, Math.min(std, C.hoken.bonusHealthAnnualCap - ytd));
+    var kouseiBase = kouseiTaisho ? Math.min(std, C.hoken.bonusPensionPerCap) : 0;
+
+    function splitOnce(base, rate) {
+      var half = floorYen(base * rate / 2);
+      return { honnin: half, kaisha: half };
+    }
+
+    var kenpo = splitOnce(kenpoBase, kenpoRate);
+    var kaigo = kaigoTaisho ? splitOnce(kenpoBase, kaigoRate) : { honnin: 0, kaisha: 0 };
+    var shien = splitOnce(kenpoBase, shienRate);
+    var kounen = kouseiTaisho ? splitOnce(kouseiBase, kounenRate) : { honnin: 0, kaisha: 0 };
+    var kyoshutsu = kouseiTaisho ? floorYen(kouseiBase * kyoshutsuRate) : 0;
+
+    var honnin = kenpo.honnin + kaigo.honnin + shien.honnin + kounen.honnin;
+    var kaisha = kenpo.kaisha + kaigo.kaisha + shien.kaisha + kounen.kaisha + kyoshutsu;
+
+    return {
+      honnin: honnin,
+      kaisha: kaisha,
+      breakdown: {
+        kenpo: kenpo, kaigo: kaigo, shien: shien, kounen: kounen, kyoshutsu: kyoshutsu,
+        stdBonusKenpo: kenpoBase, stdBonusKousei: kouseiBase, pref: pref
+      }
+    };
+  }
+
+  // 国民年金保険料（年額）
+  function kokunen() { return C.kokunen.annual; }
+
+  // 老齢基礎年金 満額（年額）
+  function kisoNenkinMangaku() { return C.kisoNenkin; }
+
+  // 国民健康保険（年額）
+  // opt: { profile:'standard'|'mito', age, ninzu(世帯の国保加入者数・未指定時1人) }
+  // ninzuは仕様書に計算式の明記はないが、均等割が国保加入者数に応じて課される制度である
+  // ことから、均等割にのみ人数を乗じる設計とした（要確認点として報告する）。
+  function kokuho(shotoku, opt) {
+    opt = opt || {};
+    shotoku = Math.max(0, Number(shotoku) || 0);
+    var age = Number(opt.age) || 0;
+    var ninzu = Math.max(1, Math.floor(Number(opt.ninzu)) || 1);
+    var profile = (opt.profile === 'mito') ? 'mito' : 'standard';
+    var kaigoTaisho = (age >= 40 && age < 65);
+    var kihon = Math.max(0, shotoku - C.kokuho.kihonKoujo);
+
+    if (profile === 'mito') {
+      var p = C.kokuho.mito;
+      var cat = function (def, applies) {
+        if (!applies) return 0;
+        var shotokuwari = floorYen(kihon * def.rate);
+        var kintouwari = def.kintou * ninzu;
+        return Math.min(shotokuwari + kintouwari, def.cap);
+      };
+      var iryou = cat(p.iryou, true);
+      var shien = cat(p.shien, true);
+      var kaigo = cat(p.kaigo, kaigoTaisho);
+      var kodomo = cat(p.kodomo, true);
+      return { total: iryou + shien + kaigo + kodomo, breakdown: { iryou: iryou, shien: shien, kaigo: kaigo, kodomo: kodomo } };
+    }
+
+    var s = C.kokuho.standard;
+    var shotokuwariIryou = floorYen(kihon * s.shotokuRate);
+    var kintouIryou = s.kintou * ninzu;
+    var shotokuwariKaigo = 0, kintouKaigo = 0;
+    if (kaigoTaisho) {
+      shotokuwariKaigo = floorYen(kihon * s.kaigoShotokuRate);
+      kintouKaigo = s.kaigoKintou * ninzu;
+    }
+    var total = Math.min(shotokuwariIryou + kintouIryou + shotokuwariKaigo + kintouKaigo, s.cap);
+    return {
+      total: total,
+      breakdown: { shotokuwariIryou: shotokuwariIryou, kintouIryou: kintouIryou, shotokuwariKaigo: shotokuwariKaigo, kintouKaigo: kintouKaigo }
+    };
+  }
+
+  // =========================================================================
+  // 公開関数 ― §4 法人税等
+  // =========================================================================
+
+  // 法人税等（年額）。opt: { profile:'standard'|'mito', kintouwari(均等割の上書き) }
+  function houjinTax(shotoku, opt) {
+    opt = opt || {};
+    shotoku = Math.max(0, Number(shotoku) || 0);
+    var profile = (opt.profile === 'mito') ? 'mito' : 'standard';
+    var H = C.houjin;
+
+    // 法人税(所得800万円以下15%／超過分23.2%)
+    var houjinzei;
+    if (shotoku <= H.houjinzeiCap) {
+      houjinzei = shotoku * H.houjinzeiRateLow;
+    } else {
+      houjinzei = H.houjinzeiCap * H.houjinzeiRateLow + (shotoku - H.houjinzeiCap) * H.houjinzeiRateHigh;
+    }
+    houjinzei = floorYen(houjinzei);
+
+    // 地方法人税(法人税×10.3%)
+    var chihou = floorYen(houjinzei * H.chihouRate);
+
+    // 法人住民税 法人税割
+    var zeiwari = floorYen(houjinzei * H[profile].zeiwariRate);
+
+    // 均等割(opt.kintouwariで上書き可能)
+    var kintou = floorYen(numOr(opt.kintouwari, H[profile].kintou));
+
+    // 法人事業税(400万円以下3.5%／400万円超800万円以下5.3%／800万円超7.0%)
+    var jigyou;
+    if (shotoku <= H.jigyouCap1) {
+      jigyou = shotoku * H.jigyouRate1;
+    } else if (shotoku <= H.jigyouCap2) {
+      jigyou = H.jigyouCap1 * H.jigyouRate1 + (shotoku - H.jigyouCap1) * H.jigyouRate2;
+    } else {
+      jigyou = H.jigyouCap1 * H.jigyouRate1 + (H.jigyouCap2 - H.jigyouCap1) * H.jigyouRate2 + (shotoku - H.jigyouCap2) * H.jigyouRate3;
+    }
+    jigyou = floorYen(jigyou);
+
+    // 特別法人事業税(事業税×37%)
+    var tokubetsu = floorYen(jigyou * H.tokubetsuRate);
+
+    var total = houjinzei + chihou + zeiwari + kintou + jigyou + tokubetsu;
+
+    return { houjinzei: houjinzei, chihou: chihou, zeiwari: zeiwari, kintou: kintou, jigyou: jigyou, tokubetsu: tokubetsu, total: total };
+  }
+
+  // =========================================================================
+  // エクスポート
+  // =========================================================================
+  var TAXCORE = {
+    version: 'R8-2026a',
+    nendo: '令和8年分（2026年）',
+    C: C,
+
+    // §1 所得税・住民税
+    kyuyoKoujo: kyuyoKoujo,
+    kyuyoShotoku: kyuyoShotoku,
+    kisoShotoku: kisoShotoku,
+    kisoJumin: kisoJumin,
+    shotokuzei: shotokuzei,
+    juminShotokuwari: juminShotokuwari,
+    haiguKoujo: haiguKoujo,
+    haiguKoujoJumin: haiguKoujoJumin,
+    tokuteiShinzoku: tokuteiShinzoku,
+    tokuteiShinzokuJumin: tokuteiShinzokuJumin,
+    fuyoKoujoTable: fuyoKoujoTable,
+
+    // §3 社会保険
+    gradeKenpo: gradeKenpo,
+    gradeKousei: gradeKousei,
+    prefRates: prefRates,
+    shakaiHoken: shakaiHoken,
+    shakaiHokenBonus: shakaiHokenBonus,
+    kokunen: kokunen,
+    kisoNenkinMangaku: kisoNenkinMangaku,
+    kokuho: kokuho,
+
+    // §4 法人税等
+    houjinTax: houjinTax
+  };
+
+  // ブラウザ・Node両対応のエクスポート
+  if (typeof module !== 'undefined' && module.exports) { module.exports = TAXCORE; }
+  if (typeof window !== 'undefined') { window.TAXCORE = TAXCORE; }
+})();
+
+/* ==== TAXCORE:END ==== */
+// =========================================================================
+// 定数
+// =========================================================================
+// 都道府県表示名 ⇔ TAXCORE.C.hoken.kenpoRates のローマ字キー対応表(47件・taxcoreと同じ並び順)
+const PREF_LIST = [
+  ['北海道','hokkaido'],['青森','aomori'],['岩手','iwate'],['宮城','miyagi'],['秋田','akita'],['山形','yamagata'],['福島','fukushima'],
+  ['茨城','ibaraki'],['栃木','tochigi'],['群馬','gunma'],['埼玉','saitama'],['千葉','chiba'],['東京','tokyo'],['神奈川','kanagawa'],
+  ['新潟','niigata'],['富山','toyama'],['石川','ishikawa'],['福井','fukui'],['山梨','yamanashi'],['長野','nagano'],
+  ['岐阜','gifu'],['静岡','shizuoka'],['愛知','aichi'],['三重','mie'],
+  ['滋賀','shiga'],['京都','kyoto'],['大阪','osaka'],['兵庫','hyogo'],['奈良','nara'],['和歌山','wakayama'],
+  ['鳥取','tottori'],['島根','shimane'],['岡山','okayama'],['広島','hiroshima'],['山口','yamaguchi'],
+  ['徳島','tokushima'],['香川','kagawa'],['愛媛','ehime'],['高知','kochi'],
+  ['福岡','fukuoka'],['佐賀','saga'],['長崎','nagasaki'],['熊本','kumamoto'],['大分','oita'],['宮崎','miyazaki'],['鹿児島','kagoshima'],['沖縄','okinawa']
+];
+const PENSION_MULTIPLIER = TAXCORE.C.houseiHiritsu; // 老齢厚生年金・報酬比例部分の乗率(houseiHiritsuはトップレベルでなくC配下で公開されている)
+
+// 法人住民税均等割(中小法人、標準税率、道府県+市町村合計)
+const EQUAL_TAX_TABLE = {
+  small_low: 70000,      // 資本金1000万以下、従業員50人以下
+  small_high: 140000,    // 資本金1000万以下、従業員50人超
+  medium_low: 180000,    // 資本金1000万超1億以下、50人以下
+  medium_high: 200000    // 資本金1000万超1億以下、50人超
+};
+
+// 配偶者控除/配偶者特別控除は TAXCORE.haiguKoujo / TAXCORE.haiguKoujoJumin に一本化。
+// (旧 SPOUSE_BASIC_DEDUCTION / SPOUSE_SPECIAL_INCOME / SPOUSE_SPECIAL_RESIDENT は削除)
+
+// 扶養控除額
+const DEP_DEDUCTIONS = {
+  general:      { income: 380000, resident: 330000 },
+  special:      { income: 630000, resident: 450000 },
+  elderlyLive:  { income: 580000, resident: 450000 },
+  elderlyOther: { income: 480000, resident: 380000 }
+};
+
+// 人的控除差(所得税控除−住民税控除)住民税の調整控除計算用
+const DEP_HUMAN_DIFF = { general: 50000, special: 180000, elderlyLive: 130000, elderlyOther: 100000 };
+
+// =========================================================================
+// 計算ロジック
+// =========================================================================
+function calcIncomeTax(taxable) {
+  if (taxable <= 0) return 0;
+  if (taxable <= 1950000)  return taxable * 0.05;
+  if (taxable <= 3300000)  return taxable * 0.10 - 97500;
+  if (taxable <= 6950000)  return taxable * 0.20 - 427500;
+  if (taxable <= 9000000)  return taxable * 0.23 - 636000;
+  if (taxable <= 18000000) return taxable * 0.33 - 1536000;
+  if (taxable <= 40000000) return taxable * 0.40 - 2796000;
+  return taxable * 0.45 - 4796000;
+}
+
+// 法人住民税均等割の自動算定
+function getEqualTax(capitalCategory, employeeCount) {
+  return EQUAL_TAX_TABLE[`${capitalCategory}_${employeeCount}`] || 70000;
+}
+
+// 本人の合計所得から控除の逓減階層を返す。1000万超は null(配偶者控除・特別控除ともに消滅)
+function spouseIncomeTier(taxpayerIncome) {
+  if (taxpayerIncome <= 9000000) return 0;
+  if (taxpayerIncome <= 9500000) return 1;
+  if (taxpayerIncome <= 10000000) return 2;
+  return null;
+}
+
+// 配偶者控除/配偶者特別控除の自動算定(TAXCORE.haiguKoujoに一本化。所得に応じて
+// 控除/特別控除/ゼロを自動判定するため、旧SPOUSE_BASIC_DEDUCTION等の個別テーブルは不要)
+function getSpouseDeduction(spouseMode, spouseIncome, taxpayerIncome) {
+  if (spouseMode === 'none') return { income: 0, resident: 0 };
+  const rojin = (spouseMode === 'elderly');
+  return {
+    income: TAXCORE.haiguKoujo(taxpayerIncome, spouseIncome, { rojin }),
+    resident: TAXCORE.haiguKoujoJumin(taxpayerIncome, spouseIncome, { rojin })
+  };
+}
+
+// 配偶者の人的控除差(住民税の調整控除計算用)
+function spouseHumanDiff(mode, spouseIncome, tier) {
+  if (tier === null) return 0;
+  if (mode === 'general') return 50000;
+  if (mode === 'elderly') return 100000;
+  if (mode === 'special') {
+    if (spouseIncome >= 1330000) return 0;
+    if (spouseIncome <= 500000) return 50000;
+    return 30000;
+  }
+  return 0;
+}
+
+// 住民税の調整控除(B3):人的控除差の合計に基づき所得割から控除
+function calcAdjustmentDeduction(residentTaxable, humanDiff) {
+  if (residentTaxable <= 0 || humanDiff <= 0) return 0;
+  let base;
+  if (residentTaxable <= 2000000) {
+    base = Math.min(humanDiff, residentTaxable);
+  } else {
+    base = humanDiff - (residentTaxable - 2000000);
+    if (base < 50000) base = 50000; // 5万を下回る場合は5万(最低2,500円保障)
+  }
+  return Math.floor(base * 0.05); // 道府県民税2% + 市町村民税3%
+}
+
+// 扶養控除合計
+function getDependentDeductions(deps) {
+  let inc = 0, res = 0;
+  for (const k of Object.keys(DEP_DEDUCTIONS)) {
+    inc += (deps[k] || 0) * DEP_DEDUCTIONS[k].income;
+    res += (deps[k] || 0) * DEP_DEDUCTIONS[k].resident;
+  }
+  return { income: inc, resident: res };
+}
+
+// UIの年齢区分(under40/40to64/65to69/70over)をTAXCORE.shakaiHoken/shakaiHokenBonusが
+// 要求する実年齢(数値)に変換する代表年齢。各区分の介護保険(40〜64歳)・厚生年金(70歳未満)の
+// 加入判定が旧実装(ageGroup文字列の直接比較)と一致するように選定している。
+function ageOfGroup(ageGroup) {
+  switch (ageGroup) {
+    case 'under40': return 35;  // 介護保険 対象外・厚生年金 加入
+    case '40to64':  return 45;  // 介護保険 対象・厚生年金 加入
+    case '65to69':  return 67;  // 介護保険 対象外・厚生年金 加入
+    case '70over':  return 70;  // 介護保険 対象外・厚生年金 対象外
+    default: return 45;
+  }
+}
+
+// 社会保険料(TAXCORE.shakaiHoken/shakaiHokenBonusに委譲。子ども・子育て拠出金は会社のみ追加負担)
+function calcSocialInsurance(monthly, bonus, prefecture, ageGroup) {
+  const result = {
+    total: 0, employee: 0, employer: 0,
+    childCare: 0,
+    detail: { yearHealth: 0, yearPension: 0, bonusHealth: 0, bonusPension: 0,
+              totalHealth: 0, totalPension: 0 }
+  };
+  if (monthly <= 0 && bonus <= 0) return result;
+
+  const age = ageOfGroup(ageGroup);
+  const m = TAXCORE.shakaiHoken(monthly, age, { pref: prefecture });
+  const b = bonus > 0 ? TAXCORE.shakaiHokenBonus(bonus, age, { pref: prefecture, ytdKenpoBonus: 0 }) : null;
+
+  // 内訳(表示用): 健康保険関連(健保+介護+子育て支援金)と厚生年金に区分(本人+会社の合計額)
+  result.detail.yearHealth = m.breakdown.kenpo.honnin + m.breakdown.kenpo.kaisha
+    + m.breakdown.kaigo.honnin + m.breakdown.kaigo.kaisha
+    + m.breakdown.shien.honnin + m.breakdown.shien.kaisha;
+  result.detail.yearPension = m.breakdown.kounen.honnin + m.breakdown.kounen.kaisha;
+  if (b) {
+    result.detail.bonusHealth = b.breakdown.kenpo.honnin + b.breakdown.kenpo.kaisha
+      + b.breakdown.kaigo.honnin + b.breakdown.kaigo.kaisha
+      + b.breakdown.shien.honnin + b.breakdown.shien.kaisha;
+    result.detail.bonusPension = b.breakdown.kounen.honnin + b.breakdown.kounen.kaisha;
+  }
+  result.detail.totalHealth = result.detail.yearHealth + result.detail.bonusHealth;
+  result.detail.totalPension = result.detail.yearPension + result.detail.bonusPension;
+
+  result.employee = m.honnin + (b ? b.honnin : 0);
+  result.employer = m.kaisha + (b ? b.kaisha : 0);
+  result.total = result.employee + result.employer;
+
+  // 子ども・子育て拠出金(会社負担のみ)
+  // ・月次分: shakaiHokenの breakdown.kyoshutsu は内部で年額換算(×12)済みの値なのでそのまま使う
+  // ・賞与分: shakaiHokenBonusの breakdown.kyoshutsu は1回分そのもの(年額換算不要)
+  result.childCare = m.breakdown.kyoshutsu + (b ? b.breakdown.kyoshutsu : 0);
+
+  return result;
+}
+
+// 将来の公的年金(概算月額) = 老齢基礎年金 + 老齢厚生年金
+function calcPension(monthly, bonus, years) {
+  // 加入年数分の老齢基礎年金(20歳〜60歳の40年間で満額)
+  const basicAnnual = TAXCORE.kisoNenkinMangaku() * Math.min(1, years / 40);
+
+  // 老齢厚生年金(報酬比例部分)
+  let rewardAnnual = 0;
+  if (monthly > 0 || bonus > 0) {
+    const stdM = monthly > 0 ? TAXCORE.gradeKousei(monthly) : 0;
+    const bonusBase = Math.min(Math.floor((bonus || 0) / 1000) * 1000, TAXCORE.C.hoken.bonusPensionPerCap);
+    // 平均標準報酬月額相当 = (標準月額×12 + 標準賞与) / 12
+    const avg = (stdM * 12 + bonusBase) / 12;
+    const months = years * 12;
+    rewardAnnual = avg * PENSION_MULTIPLIER * months;
+  }
+
+  return (basicAnnual + rewardAnnual) / 12; // 月額(基礎+厚生)
+}
+
+// 基礎年金・厚生年金の内訳(表示用)
+function calcPensionBreakdown(monthly, bonus, years) {
+  const basicMonthly = TAXCORE.kisoNenkinMangaku() * Math.min(1, years / 40) / 12;
+  let rewardMonthly = 0;
+  if (monthly > 0 || bonus > 0) {
+    const stdM = monthly > 0 ? TAXCORE.gradeKousei(monthly) : 0;
+    const bonusBase = Math.min(Math.floor((bonus || 0) / 1000) * 1000, TAXCORE.C.hoken.bonusPensionPerCap);
+    const avg = (stdM * 12 + bonusBase) / 12;
+    rewardMonthly = avg * PENSION_MULTIPLIER * years;
+  }
+  return { basic: basicMonthly, reward: rewardMonthly, total: basicMonthly + rewardMonthly };
+}
+
+// メインのシナリオ計算
+function calcScenario(common, mainMonthly, mainBonus) {
+  const personSi = calcSocialInsurance(mainMonthly, mainBonus, common.prefecture, common.ageGroup);
+  const mainSalary = mainMonthly * 12 + mainBonus;
+
+  // 配偶者分散
+  let spouseSi = null, spouseTax = null, spouseSalary = 0;
+  if (common.spouseDistribute) {
+    spouseSi = calcSocialInsurance(common.spouseMonthly, common.spouseBonus, common.prefecture, common.spouseAge);
+    spouseSalary = common.spouseMonthly * 12 + common.spouseBonus;
+    spouseTax = calcPersonalTax(spouseSalary, spouseSi.employee, common, /* isSpouse */ true);
+  }
+
+  // 配偶者分散時は主役員側の配偶者控除が変動
+  // 配偶者の給与所得がTAXCORE.C.haigu.kihonMax(62万円。令和8年度に48万円から引上げ)超なら
+  // 主の配偶者(特別)控除は0(この判定は簡易ロジックのため、境界に達したら特別控除への段階
+  // 逓減は考慮せず一括で0にする従来どおりの挙動を維持する)
+  let effectiveCommon = { ...common };
+  if (common.spouseDistribute) {
+    const spouseEmpInc = TAXCORE.kyuyoShotoku(spouseSalary);
+    if (spouseEmpInc > TAXCORE.C.haigu.kihonMax) {
+      effectiveCommon.spouse = 'none';
+      effectiveCommon.spouseIncome = 0;
+    }
+  }
+
+  const mainTax = calcPersonalTax(mainSalary, personSi.employee, effectiveCommon, false);
+
+  // 法人側
+  const totalSalary = mainSalary + spouseSalary;
+  const totalEmployerSi = personSi.employer + (spouseSi ? spouseSi.employer : 0);
+  const totalChildCare = personSi.childCare + (spouseSi ? spouseSi.childCare : 0);
+  const corpDeductible = totalSalary + totalEmployerSi + totalChildCare;
+  const corpIncome = Math.max(0, common.profit - corpDeductible);
+
+  // 法人税等: TAXCORE.houjinTax に委譲(税率構造は令和8年度も変更なし・'standard'プロファイルと一致)。
+  // 均等割は getEqualTax の自動算定値をそのまま使わず、画面の実際の入力値 common.capitalCharge を
+  // kintouwari として渡す(「均等割 手動入力」モードでのユーザー上書きを反映するため)。
+  const hj = TAXCORE.houjinTax(corpIncome, { profile: 'standard', kintouwari: common.capitalCharge });
+  const corpTax = hj.houjinzei;
+  const localCorpTax = hj.chihou;
+  const corpResidentTax = hj.zeiwari + hj.kintou;
+  const businessTax = hj.jigyou;
+  const specialBusinessTax = hj.tokubetsu;
+  const corpTaxTotal = hj.total;
+  const corpRetained = common.profit - corpDeductible - corpTaxTotal;
+
+  // 個人合計
+  const personalTaxTotal = mainTax.total + (spouseTax ? spouseTax.total : 0);
+  const personalTakeHome = mainTax.takeHome + (spouseTax ? spouseTax.takeHome : 0);
+  const personSiTotal = personSi.total + (spouseSi ? spouseSi.total : 0);
+  const personSiEmployee = personSi.employee + (spouseSi ? spouseSi.employee : 0);
+  const personSiEmployer = personSi.employer + (spouseSi ? spouseSi.employer : 0);
+
+  return {
+    monthly: mainMonthly, bonus: mainBonus, salaryAnnual: mainSalary,
+    si: {
+      total: personSiTotal, employee: personSiEmployee, employer: personSiEmployer,
+      childCare: totalChildCare,
+      mainDetail: personSi.detail,
+      spouseDetail: spouseSi ? spouseSi.detail : null
+    },
+    main: { tax: mainTax, si: personSi, salary: mainSalary },
+    spouse: spouseTax ? { tax: spouseTax, si: spouseSi, salary: spouseSalary } : null,
+    corp: {
+      income: corpIncome,
+      corpTax, localCorpTax, residentTax: corpResidentTax,
+      businessTax, specialBusinessTax,
+      childCare: totalChildCare,
+      total: corpTaxTotal,
+      retained: corpRetained
+    },
+    personal: {
+      total: personalTaxTotal, takeHome: personalTakeHome,
+      incomeTax: mainTax.incomeTax + (spouseTax ? spouseTax.incomeTax : 0),
+      reconTax: mainTax.reconTax + (spouseTax ? spouseTax.reconTax : 0),
+      residentTax: mainTax.residentTax + (spouseTax ? spouseTax.residentTax : 0)
+    },
+    totalBurden: corpTaxTotal + personalTaxTotal + personSiTotal + totalChildCare,
+    totalRemaining: corpRetained + personalTakeHome
+  };
+}
+
+// 個人税計算(主または配偶者個別)
+function calcPersonalTax(salaryAnnual, siEmployee, common, isSpouse) {
+  // 給与所得: 令和8年度の端数特例(69.1万円以上220万円未満)を内蔵したTAXCORE.kyuyoShotokuで
+  // 直接求める(旧実装のような「給与所得控除額を計算→引き算」の2段階は端数特例区間で不正確になる)
+  const employmentIncome = TAXCORE.kyuyoShotoku(salaryAnnual);
+  const salaryDed = salaryAnnual - employmentIncome; // 表示用の給与所得控除額(逆算)
+
+  // 基礎控除(令和8年度・5段階+高所得逓減。TAXCORE.kisoShotoku/kisoJuminが全階層を1回でカバー)
+  const basicI = TAXCORE.kisoShotoku(employmentIncome);
+  const basicR = TAXCORE.kisoJumin(employmentIncome);
+
+  // 主役員のみ配偶者・扶養・その他控除を適用
+  let spouseDed = { income: 0, resident: 0 };
+  let depDed = { income: 0, resident: 0 };
+  let otherI = 0, otherR = 0;
+  // 基礎控除の人的控除差(所得税基礎控除−住民税基礎控除)。旧実装は48万-43万=5万円で固定だったが、
+  // 令和8年度の基礎控除は所得階層により段階的なため、直前で求めたbasicI/basicRの差を都度使う
+  // (高所得帯[2,350万円超]では旧来どおり差5万円になり、従来の調整控除の挙動と一致する)。
+  let humanDiff = basicI - basicR;
+  if (!isSpouse) {
+    spouseDed = getSpouseDeduction(common.spouse, common.spouseIncome, employmentIncome);
+    depDed = getDependentDeductions(common.deps);
+    otherI = common.otherDeductionIncome || 0;
+    otherR = common.otherDeductionResident || 0;
+    const tier = spouseIncomeTier(employmentIncome);
+    humanDiff += spouseHumanDiff(common.spouse, common.spouseIncome, tier);
+    humanDiff += (common.deps.general || 0) * DEP_HUMAN_DIFF.general
+               + (common.deps.special || 0) * DEP_HUMAN_DIFF.special
+               + (common.deps.elderlyLive || 0) * DEP_HUMAN_DIFF.elderlyLive
+               + (common.deps.elderlyOther || 0) * DEP_HUMAN_DIFF.elderlyOther;
+  }
+
+  const taxableI = Math.max(0,
+    employmentIncome - siEmployee - basicI - spouseDed.income - depDed.income - otherI);
+  const taxableR = Math.max(0,
+    employmentIncome - siEmployee - basicR - spouseDed.resident - depDed.resident - otherR);
+
+  const incomeTax = Math.floor(calcIncomeTax(taxableI) / 100) * 100;
+  const reconTax = Math.floor(incomeTax * 0.021 / 100) * 100;
+  // 住民税:所得割10% − 調整控除 + 均等割5,000円
+  const adjustment = calcAdjustmentDeduction(taxableR, humanDiff);
+  const residentIncomePortion = Math.max(0, taxableR * 0.10 - adjustment);
+  const residentTax = Math.floor((residentIncomePortion + 5000) / 100) * 100;
+  const total = incomeTax + reconTax + residentTax;
+  const takeHome = salaryAnnual - siEmployee - total;
+
+  return {
+    salaryAnnual, salaryDed, employmentIncome,
+    taxableI, taxableR,
+    incomeTax, reconTax, residentTax, adjustment,
+    spouseDed, depDed, otherI, otherR,
+    total, takeHome
+  };
+}
+
+// =========================================================================
+// UI
+// =========================================================================
+const yen = n => Math.round(n).toLocaleString('ja-JP') + ' 円';
+const fmtYen = n => Math.round(n).toLocaleString('ja-JP');
+const fmtMan = n => (Math.round(n / 10000)).toLocaleString('ja-JP') + '万';
+let viewMode = 'both';
+let displayMode = 'customer'; // 'customer' | 'office'
+const CUMULATIVE_YEARS = 15;
+
+function getCommon() {
+  const cap = document.getElementById('capitalCategory').value;
+  const emp = document.getElementById('employeeCount').value;
+  const chargeMode = document.getElementById('capitalChargeMode').value;
+  const autoCharge = getEqualTax(cap, emp);
+  if (chargeMode === 'auto') {
+    document.getElementById('capitalCharge').value = autoCharge;
+    document.getElementById('capitalCharge').disabled = true;
+  } else {
+    document.getElementById('capitalCharge').disabled = false;
+  }
+
+  return {
+    profit: +document.getElementById('profit').value || 0,
+    prefecture: document.getElementById('prefecture').value,
+    capitalCategory: cap,
+    employeeCount: emp,
+    capitalCharge: +document.getElementById('capitalCharge').value || 0,
+    ageGroup: document.getElementById('age').value,
+    spouse: document.getElementById('spouse').value,
+    spouseIncome: +document.getElementById('spouseIncome').value || 0,
+    deps: {
+      general:      +document.getElementById('depGeneral').value || 0,
+      special:      +document.getElementById('depSpecial').value || 0,
+      elderlyLive:  +document.getElementById('depElderlyLive').value || 0,
+      elderlyOther: +document.getElementById('depElderlyOther').value || 0
+    },
+    otherDeductionIncome: +document.getElementById('otherDeductionIncome').value || 0,
+    otherDeductionResident: +document.getElementById('otherDeductionResident').value || 0,
+    spouseDistribute: document.getElementById('spouseDistribute').checked,
+    spouseMonthly: +document.getElementById('spouseMonthly').value || 0,
+    spouseBonus: +document.getElementById('spouseBonus').value || 0,
+    spouseAge: document.getElementById('spouseAge').value,
+    pensionYears: +document.getElementById('pensionYears').value || 40
+  };
+}
+
+function getOptimizationMetric(r) {
+  if (viewMode === 'corp') return r.corp.retained;
+  if (viewMode === 'personal') return r.personal.takeHome;
+  return r.totalRemaining;
+}
+
+function getBurdenForMode(r) {
+  if (viewMode === 'corp') return r.corp.total + r.si.employer + r.corp.childCare;
+  if (viewMode === 'personal') return r.personal.total + r.si.employee;
+  return r.totalBurden;
+}
+
+// シナリオ(現状/A/B/C)のカード描画
+function renderScenario(idx, r, isOptimal, baseline, common) {
+  const box = document.querySelector(`[data-result="${idx}"]`);
+  const parent = box.closest('.scenario');
+  parent.classList.toggle('optimal', isOptimal);
+
+  const slot = parent.querySelector('.badge-slot');
+  slot.innerHTML = isOptimal ? '<span class="optimal-badge">★ 最適</span>' : '';
+
+  // 顧客モード用ラベル切替
+  const isCust = (displayMode === 'customer');
+  const corpLabel = isCust ? '会社に残るお金' : '法人手取り (内部留保)';
+  const personalLabel = isCust ? 'あなたの手取り' : '個人手取り';
+
+  // シナリオタイトル(顧客モードでは月額表示)
+  const titleSpan = parent.querySelector('.scenario-title > span:first-child');
+  const planName = titleSpan.textContent.match(/パターン\s*[A-C]|プラン\s*[A-C]/) ? titleSpan.textContent : `パターン ${['A','B','C'][idx]}`;
+  if (isCust) {
+    titleSpan.innerHTML = `プラン ${['A','B','C'][idx]} <span style="font-size:13px;color:#4a5568;margin-left:4px">月${(r.monthly/10000).toFixed(0)}万</span>`;
+  } else {
+    titleSpan.textContent = `パターン ${['A','B','C'][idx]}`;
+  }
+
+  // モード別合計値
+  let totalLabel, totalDisplayValue, totalColor;
+  if (viewMode === 'corp') {
+    totalLabel = isCust ? '会社に残るお金' : '法人手取り (内部留保)';
+    totalDisplayValue = r.corp.retained;
+    totalColor = '#2c5282';
+  } else if (viewMode === 'personal') {
+    totalLabel = isCust ? 'あなたの手取り' : '個人手取り (世帯計)';
+    totalDisplayValue = r.personal.takeHome;
+    totalColor = '#c05621';
+  } else {
+    totalLabel = isCust ? '合計(会社+あなた)' : '合計手取り (法人+個人)';
+    totalDisplayValue = r.totalRemaining;
+    totalColor = '#1a365d';
+  }
+
+  // カード内バーグラフ(法人+個人の構成比)。赤字時もマイナス分を0扱いして合計100%に正規化
+  let barHtml = '';
+  const corpPos = Math.max(0, r.corp.retained);
+  const personalPos = Math.max(0, r.personal.takeHome);
+  const barDenom = Math.max(1, corpPos + personalPos);
+  const corpPct = corpPos / barDenom * 100;
+  const personalPct = personalPos / barDenom * 100;
+  barHtml = `
+    <div class="card-bar-legend">
+      <span><span class="swatch" style="background:#4299e1"></span>会社 ${corpPct.toFixed(0)}%</span>
+      <span><span class="swatch" style="background:#ed8936"></span>あなた ${personalPct.toFixed(0)}%</span>
+    </div>
+    <div class="card-bar">
+      <div class="bar-corp" style="width:${corpPct}%"></div>
+      <div class="bar-personal" style="width:${personalPct}%"></div>
+    </div>
+  `;
+
+  // 現状比 + 15年累積
+  let diffHtml = '';
+  if (baseline) {
+    const baseValue = (viewMode === 'corp') ? baseline.corp.retained
+      : (viewMode === 'personal') ? baseline.personal.takeHome
+      : baseline.totalRemaining;
+    const diff = totalDisplayValue - baseValue;
+    const sign = diff > 0 ? '+' : '';
+    const cls = diff > 1000 ? 'diff-positive' : diff < -1000 ? 'diff-negative' : 'diff-zero';
+    const label = diff > 1000 ? '👍 現状より改善' : diff < -1000 ? '👎 現状より悪化' : '現状とほぼ同じ';
+    diffHtml = `<div class="diff-from-baseline ${cls}">${label}: ${sign}${fmtYen(diff)} 円/年</div>`;
+    // 15年累積
+    const diff15 = diff * 15;
+    const sign15 = diff15 > 0 ? '+' : '';
+    const cls15 = diff15 > 10000 ? 'positive' : diff15 < -10000 ? 'negative' : '';
+    diffHtml += `<div class="cumulative-box ${cls15}">📈 15年で累積 ${sign15}${fmtYen(diff15)} 円</div>`;
+  }
+
+  // 将来公的年金月額(このシナリオを継続した場合、基礎+厚生)
+  let pensionHtml = '';
+  if (common) {
+    const years = common.pensionYears || 40;
+    const bd = calcPensionBreakdown(r.monthly, r.bonus, years);
+    const bdSpouse = r.spouse ? calcPensionBreakdown(common.spouseMonthly, common.spouseBonus, years) : { total:0, basic:0, reward:0 };
+    const pTotal = bd.total + bdSpouse.total;
+    const pBasic = bd.basic + bdSpouse.basic;
+    const pReward = bd.reward + bdSpouse.reward;
+
+    let diffStr = '', diffCls = 'zero';
+    if (baseline) {
+      const bdBase = calcPensionBreakdown(baseline.monthly, baseline.bonus, years);
+      const bdBaseSp = r.spouse ? calcPensionBreakdown(common.spouseMonthly, common.spouseBonus, years) : { total: 0 };
+      const pBase = bdBase.total + bdBaseSp.total;
+      const d = pTotal - pBase;
+      const s = d > 0 ? '+' : '';
+      diffCls = d > 100 ? 'plus' : d < -100 ? '' : 'zero';
+      diffStr = `<span class="p-diff ${diffCls}">現状比 ${s}${fmtYen(d)} 円/月</span>`;
+    }
+    pensionHtml = `
+      <div class="pension-inline">
+        <div style="width:100%">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <span class="p-label">👵 将来の公的年金 月額${r.spouse ? '(世帯計)' : ''}</span>
+            <span><span class="p-amount">${fmtYen(pTotal)} 円/月</span>${diffStr}</span>
+          </div>
+          <div style="font-size:11px;color:#8b6c3d;margin-top:3px;text-align:right">
+            (基礎 ${fmtYen(pBasic)} + 厚生 ${fmtYen(pReward)} 円/月)
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  // 配偶者分散表示
+  let spouseHtml = '';
+  if (r.spouse) {
+    spouseHtml = `
+      <div class="spouse-result">
+        <div class="spouse-result-row"><span>配偶者 年収</span><span>${yen(r.spouse.salary)}</span></div>
+        <div class="spouse-result-row"><span>配偶者 個人税</span><span>${yen(r.spouse.tax.total)}</span></div>
+        <div class="spouse-result-row"><span>配偶者 社保(本人)</span><span>${yen(r.spouse.si.employee)}</span></div>
+        <div class="spouse-result-row"><span>配偶者 手取り</span><span>${yen(r.spouse.tax.takeHome)}</span></div>
+      </div>`;
+  }
+
+  box.innerHTML = `
+    <div class="takehome-summary">
+      <div class="takehome-card corp">
+        <div class="takehome-label">${corpLabel}</div>
+        <div class="takehome-amount">${fmtYen(r.corp.retained)}<span class="takehome-yen">円</span></div>
+      </div>
+      <div class="takehome-card personal">
+        <div class="takehome-label">${personalLabel}${r.spouse ? '(世帯計)' : ''}</div>
+        <div class="takehome-amount">${fmtYen(r.personal.takeHome)}<span class="takehome-yen">円</span></div>
+      </div>
+    </div>
+    ${barHtml}
+    <div class="takehome-total">
+      <div class="label">${totalLabel}</div>
+      <div class="amount" style="color:${totalColor}">${fmtYen(totalDisplayValue)}<span class="yen">円</span></div>
+    </div>
+    ${diffHtml}
+    ${pensionHtml}
+    ${spouseHtml}
+
+    <div class="details-toggle office-only" data-toggle="${idx}">▼ 内訳を見る</div>
+    <div class="breakdown-detail collapsed office-only" data-detail="${idx}">
+      <div class="breakdown-row"><span class="label">主役員 年間役員報酬</span><span class="value">${yen(r.main.salary)}</span></div>
+      ${r.spouse ? `<div class="breakdown-row"><span class="label">配偶者 年間役員報酬</span><span class="value">${yen(r.spouse.salary)}</span></div>` : ''}
+      <div class="detail-corp">
+        <div class="breakdown-row"><span class="label">法人課税所得</span><span class="value">${yen(r.corp.income)}</span></div>
+        <div class="breakdown-row subtotal"><span class="label">▼ 法人税等 合計</span><span class="value">${yen(r.corp.total)}</span></div>
+        <div class="breakdown-row"><span class="label indent">法人税</span><span class="value">${yen(r.corp.corpTax)}</span></div>
+        <div class="breakdown-row"><span class="label indent">地方法人税</span><span class="value">${yen(r.corp.localCorpTax)}</span></div>
+        <div class="breakdown-row"><span class="label indent">法人住民税</span><span class="value">${yen(r.corp.residentTax)}</span></div>
+        <div class="breakdown-row"><span class="label indent">法人事業税</span><span class="value">${yen(r.corp.businessTax)}</span></div>
+        <div class="breakdown-row"><span class="label indent">特別法人事業税</span><span class="value">${yen(r.corp.specialBusinessTax)}</span></div>
+      </div>
+      <div class="detail-personal">
+        <div class="breakdown-row subtotal"><span class="label">▼ 個人税 合計</span><span class="value">${yen(r.personal.total)}</span></div>
+        <div class="breakdown-row"><span class="label indent">所得税</span><span class="value">${yen(r.personal.incomeTax)}</span></div>
+        <div class="breakdown-row"><span class="label indent">復興特別所得税</span><span class="value">${yen(r.personal.reconTax)}</span></div>
+        <div class="breakdown-row"><span class="label indent">住民税</span><span class="value">${yen(r.personal.residentTax)}</span></div>
+      </div>
+      <div class="breakdown-row subtotal"><span class="label">▼ 社会保険料 合計</span><span class="value">${yen(r.si.total)}</span></div>
+      <div class="detail-personal">
+        <div class="breakdown-row"><span class="label indent">本人負担(健保+厚年)</span><span class="value">${yen(r.si.employee)}</span></div>
+      </div>
+      <div class="detail-corp">
+        <div class="breakdown-row"><span class="label indent">会社負担(健保+厚年)</span><span class="value">${yen(r.si.employer)}</span></div>
+        <div class="breakdown-row"><span class="label indent">子ども・子育て拠出金(会社)</span><span class="value">${yen(r.corp.childCare)}</span></div>
+      </div>
+      <div class="breakdown-row total"><span class="label">税・社保 負担合計</span><span class="value" style="color:#c53030">${yen(r.totalBurden)}</span></div>
+    </div>
+  `;
+
+  const toggle = box.querySelector(`[data-toggle="${idx}"]`);
+  const detail = box.querySelector(`[data-detail="${idx}"]`);
+  toggle.addEventListener('click', () => {
+    const c = detail.classList.toggle('collapsed');
+    toggle.textContent = c ? '▼ 内訳を見る' : '▲ 内訳を閉じる';
+  });
+}
+
+// 現状(ベースライン)カード描画
+function renderBaseline(r, common) {
+  const box = document.getElementById('baselineResults');
+  const isCust = (displayMode === 'customer');
+  const corpLabel = isCust ? '会社に残るお金' : '法人手取り (内部留保)';
+  const personalLabel = isCust ? 'あなたの手取り' : '個人手取り';
+  const totalLabel = isCust ? '合計(会社+あなた)' : '合計手取り';
+
+  // 現状の公的年金月額(基礎+厚生)
+  const years = (common && common.pensionYears) || 40;
+  const bd = calcPensionBreakdown(r.monthly, r.bonus, years);
+  const bdSp = r.spouse ? calcPensionBreakdown(common.spouseMonthly, common.spouseBonus, years) : { total:0, basic:0, reward:0 };
+  const pTotal = bd.total + bdSp.total;
+  const pBasic = bd.basic + bdSp.basic;
+  const pReward = bd.reward + bdSp.reward;
+
+  box.innerHTML = `
+    <div class="baseline-result-card">
+      <div class="label">${corpLabel}</div>
+      <div class="amount">${fmtYen(r.corp.retained)}<span class="yen">円</span></div>
+    </div>
+    <div class="baseline-result-card">
+      <div class="label">${personalLabel}${r.spouse ? '(世帯計)' : ''}</div>
+      <div class="amount">${fmtYen(r.personal.takeHome)}<span class="yen">円</span></div>
+    </div>
+    <div class="baseline-result-card">
+      <div class="label">${totalLabel}</div>
+      <div class="amount">${fmtYen(r.totalRemaining)}<span class="yen">円</span></div>
+    </div>
+    <div class="baseline-result-card" style="grid-column:1/-1;background:#fef5e7;border-color:#f6ad55">
+      <div class="label" style="color:#744210">👵 将来の公的年金 月額${r.spouse ? '(世帯計)' : ''}(加入${years}年想定)</div>
+      <div class="amount" style="color:#7c2d12">${fmtYen(pTotal)}<span class="yen">円/月</span></div>
+      <div style="font-size:11.5px;color:#8b6c3d;margin-top:4px">
+        内訳: 基礎年金 ${fmtYen(pBasic)}円 + 厚生年金 ${fmtYen(pReward)}円
+      </div>
+    </div>
+  `;
+  document.getElementById('baselineStatus').textContent =
+    `月${(r.monthly/10000).toFixed(0)}万 + 賞与${(r.bonus/10000).toFixed(0)}万 = 年${(r.salaryAnnual/10000).toFixed(0)}万`;
+}
+
+// 年金影響カード描画
+function renderPension(common, baseline, results) {
+  const grid = document.getElementById('pensionGrid');
+  const years = common.pensionYears;
+  const bdBase = calcPensionBreakdown(baseline.monthly, baseline.bonus, years);
+  const bdBaseSp = common.spouseDistribute
+    ? calcPensionBreakdown(common.spouseMonthly, common.spouseBonus, years) : { total:0, basic:0, reward:0 };
+  const baseTotal = bdBase.total + bdBaseSp.total;
+  const baseBasic = bdBase.basic + bdBaseSp.basic;
+  const baseReward = bdBase.reward + bdBaseSp.reward;
+
+  let html = `
+    <div class="pension-card baseline">
+      <div class="label">📊 現状の年金月額</div>
+      <div class="amount">${fmtYen(baseTotal)}<span class="yen">円/月</span></div>
+      <div style="font-size:10.5px;margin-top:4px;color:#6b46c1">
+        基礎 ${fmtYen(baseBasic)} + 厚生 ${fmtYen(baseReward)} 円
+      </div>
+    </div>
+  `;
+  ['A','B','C'].forEach((label, i) => {
+    const bd = calcPensionBreakdown(results[i].monthly, results[i].bonus, years);
+    const bdSp = common.spouseDistribute
+      ? calcPensionBreakdown(common.spouseMonthly, common.spouseBonus, years) : { total:0, basic:0, reward:0 };
+    const total = bd.total + bdSp.total;
+    const basic = bd.basic + bdSp.basic;
+    const reward = bd.reward + bdSp.reward;
+    const diff = total - baseTotal;
+    const sign = diff > 0 ? '+' : '';
+    const diffCls = diff < -100 ? 'minus' : '';
+    html += `
+      <div class="pension-card">
+        <div class="label">パターン ${label} 年金月額</div>
+        <div class="amount">${fmtYen(total)}<span class="yen">円/月</span></div>
+        <div style="font-size:10.5px;margin-top:4px;color:#744210">
+          基礎 ${fmtYen(basic)} + 厚生 ${fmtYen(reward)} 円
+        </div>
+        <div class="diff ${diffCls}" style="margin-top:6px">現状比: ${sign}${fmtYen(diff)} 円/月</div>
+      </div>
+    `;
+  });
+  grid.innerHTML = html;
+}
+
+let chart;
+function renderChart(common, baseline, results) {
+  const profit = common.profit;
+  const maxMonthly = Math.max(2000000, Math.ceil(profit / 12 / 100000) * 100000);
+  const step = 30000;
+  const xs = [], primaries = [], burdens = [];
+  for (let m = 0; m <= maxMonthly; m += step) {
+    const r = calcScenario(common, m, 0);
+    xs.push(m);
+    primaries.push(getOptimizationMetric(r));
+    burdens.push(getBurdenForMode(r));
+  }
+  let optIdx = 0, optMax = -Infinity;
+  primaries.forEach((v, i) => { if (v > optMax) { optMax = v; optIdx = i; } });
+
+  const findIdx = monthly => {
+    let bi = 0;
+    xs.forEach((x, i) => { if (Math.abs(x - monthly) < Math.abs(xs[bi] - monthly)) bi = i; });
+    return bi;
+  };
+  const scenarioMarkers = results.map(r => ({ idx: findIdx(r.monthly), monthly: r.monthly, value: getOptimizationMetric(r) }));
+  const baselineMarker = { idx: findIdx(baseline.monthly), monthly: baseline.monthly, value: getOptimizationMetric(baseline) };
+  const optimalData = xs.map((_, i) => i === optIdx ? primaries[i] : null);
+  // A/B/C マーカー:役割色(青=会社/橙=個人/緑=推奨/紫=現状)と衝突しないニュートラル系
+  const colors = ['#475569', '#0891b2', '#db2777'];
+  const labels = ['A', 'B', 'C'];
+
+  let primaryLabel, primaryColor, primaryBg, burdenLabel, yLabel, yColor, y1Label, y1Color;
+  if (viewMode === 'corp') {
+    primaryLabel = '法人手取り (内部留保)'; primaryColor = '#2c5282'; primaryBg = 'rgba(44,82,130,0.10)';
+    burdenLabel = '法人税等 + 会社負担社保'; yLabel = '法人手取り (円)'; yColor = '#2c5282';
+    y1Label = '法人税等+会社社保 (円)'; y1Color = '#c53030';
+  } else if (viewMode === 'personal') {
+    primaryLabel = '個人手取り'; primaryColor = '#c05621'; primaryBg = 'rgba(192,86,33,0.10)';
+    burdenLabel = '所得税住民税 + 本人社保'; yLabel = '個人手取り (円)'; yColor = '#c05621';
+    y1Label = '個人税+本人社保 (円)'; y1Color = '#c53030';
+  } else {
+    primaryLabel = '残余 (内部留保+個人手取り)'; primaryColor = '#2c5282'; primaryBg = 'rgba(44,82,130,0.08)';
+    burdenLabel = '税・社保 負担合計'; yLabel = '残余 (円)'; yColor = '#2c5282';
+    y1Label = '税・社保負担 (円)'; y1Color = '#c53030';
+  }
+
+  const ctx = document.getElementById('chart').getContext('2d');
+  if (chart) chart.destroy();
+  chart = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: xs.map(x => (x/10000).toLocaleString() + '万'),
+      datasets: [
+        {
+          label: primaryLabel, data: primaries, borderColor: primaryColor,
+          backgroundColor: primaryBg, fill: true, tension: 0.25, borderWidth: 2.5,
+          yAxisID: 'y', pointRadius: 0, pointHoverRadius: 5
+        },
+        {
+          label: burdenLabel, data: burdens, borderColor: '#c53030',
+          backgroundColor: 'transparent', tension: 0.25, borderWidth: 2, borderDash: [6, 4],
+          yAxisID: 'y1', pointRadius: 0, pointHoverRadius: 5
+        },
+        {
+          label: `★最適点 (月${(xs[optIdx]/10000).toFixed(0)}万)`,
+          data: optimalData, borderColor: 'transparent', backgroundColor: '#38a169',
+          pointRadius: xs.map((_, i) => i === optIdx ? 14 : 0), pointStyle: 'star',
+          pointBorderColor: '#22543d', pointBorderWidth: 2, showLine: false, yAxisID: 'y'
+        },
+        {
+          label: `📊現状 (月${(baselineMarker.monthly/10000).toFixed(0)}万)`,
+          data: xs.map((_, i) => i === baselineMarker.idx ? baselineMarker.value : null),
+          borderColor: 'transparent', backgroundColor: '#9f7aea',
+          pointRadius: xs.map((_, i) => i === baselineMarker.idx ? 11 : 0), pointStyle: 'rectRot',
+          pointBorderColor: '#553c9a', pointBorderWidth: 2, showLine: false, yAxisID: 'y'
+        },
+        ...scenarioMarkers.map((m, i) => ({
+          label: `${labels[i]} (月${(m.monthly/10000).toFixed(0)}万)`,
+          data: xs.map((_, idx) => idx === m.idx ? m.value : null),
+          borderColor: 'transparent', backgroundColor: colors[i],
+          pointRadius: xs.map((_, idx) => idx === m.idx ? 9 : 0), pointStyle: 'circle',
+          pointBorderColor: '#1a202c', pointBorderWidth: 1.5, showLine: false, yAxisID: 'y'
+        }))
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        tooltip: { callbacks: { label: c => c.parsed.y === null ? null : `${c.dataset.label}: ${Math.round(c.parsed.y).toLocaleString()} 円` } },
+        legend: { position: 'bottom', labels: { boxWidth: 12, padding: 8, font: { size: 11 } } }
+      },
+      scales: {
+        x: { title: { display: true, text: '月額役員報酬', font: { weight: 'bold' } }, ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 15 } },
+        y: { title: { display: true, text: yLabel, color: yColor, font: { weight: 'bold' } }, ticks: { callback: v => (v/10000).toLocaleString() + '万', color: yColor }, position: 'left' },
+        y1: { title: { display: true, text: y1Label, color: y1Color, font: { weight: 'bold' } }, ticks: { callback: v => (v/10000).toLocaleString() + '万', color: y1Color }, position: 'right', grid: { drawOnChartArea: false } }
+      }
+    }
+  });
+}
+
+// 顧客モード時の①法人条件サマリー表示
+function updateCorpSummary(common) {
+  const sum = document.getElementById('corpSummary');
+  if (!sum) return;
+  sum.textContent = `税引前利益 ${fmtMan(common.profit)}円 / ${common.prefecture} / 均等割 ${fmtYen(common.capitalCharge)}円`;
+}
+
+// おすすめ提案の描画(顧客モード)
+function renderRecommendation(common, baseline, results, optIdx) {
+  const box = document.getElementById('recommendationBox');
+  if (!box) return;
+  const r = results[optIdx];
+  const label = ['A','B','C'][optIdx];
+  const diff = r.totalRemaining - baseline.totalRemaining;
+
+  // 3プランがいずれも現状の合計手取りを上回らない場合(A6)
+  if (diff <= 0) {
+    box.innerHTML = `
+      <div class="recommendation-hero" style="background:linear-gradient(135deg,#718096 0%,#4a5568 100%);box-shadow:0 4px 12px rgba(74,85,104,0.3)">
+        <div class="rec-title">シミュレーション結果</div>
+        <div class="rec-plan" style="font-size:26px">現状維持が最も有利です</div>
+        <div class="rec-note" style="font-size:13.5px;opacity:1">
+          今回入力した3プラン(A/B/C)は、いずれも現状の合計手取りを上回りませんでした。<br>
+          役員報酬額を変更するか、「★最適額を自動探索」ボタンで有利な水準をお試しください。
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  const diff15 = diff * CUMULATIVE_YEARS;
+  const sign = diff > 0 ? '+' : '';
+  const monthlyDiff = ((r.monthly - baseline.monthly) / 10000).toFixed(0);
+  const monthDiffStr = r.monthly > baseline.monthly ? `+${monthlyDiff}万円 増額` : r.monthly < baseline.monthly ? `${monthlyDiff}万円 減額` : '据置';
+
+  // 年金差(⑦の加入年数と連動)
+  const yearsForPension = common.pensionYears || 40;
+  const pBase = calcPension(baseline.monthly, baseline.bonus, yearsForPension);
+  const pRec = calcPension(r.monthly, r.bonus, yearsForPension);
+  const pDiff = pRec - pBase;
+  const pSign = pDiff > 0 ? '+' : '';
+
+  box.innerHTML = `
+    <div class="recommendation-hero">
+      <div class="rec-title">★ 当事務所からのおすすめプラン ★</div>
+      <div class="rec-plan">プラン ${label}<span class="rec-amount">(月 ${(r.monthly/10000).toFixed(0)}万円)</span></div>
+      <div class="rec-effect">
+        現状より 年間 <span class="effect-num">${sign}${fmtYen(diff)} 円</span>
+      </div>
+      <div class="rec-metrics">
+        <div class="rec-metric">
+          <div class="m-label">${CUMULATIVE_YEARS}年間の累積効果</div>
+          <div class="m-value">${sign}${fmtYen(diff15)} 円</div>
+        </div>
+        <div class="rec-metric">
+          <div class="m-label">現状からの変更</div>
+          <div class="m-value">${monthDiffStr}</div>
+        </div>
+        <div class="rec-metric">
+          <div class="m-label">将来の年金月額への影響</div>
+          <div class="m-value">${pSign}${fmtYen(pDiff)} 円/月</div>
+        </div>
+      </div>
+      <div class="rec-note">
+        ※上記は税・社会保険料の概算に基づく試算です。実運用時は他要件(業績、退職金設計等)も踏まえ最終決定します。
+      </div>
+    </div>
+  `;
+}
+
+// 顧客モード向け年金の簡易表示
+function renderPensionSimple(common, baseline, results, optIdx) {
+  const box = document.getElementById('pensionSimple');
+  if (!box) return;
+  const years = common.pensionYears;
+  const bdBase = calcPensionBreakdown(baseline.monthly, baseline.bonus, years);
+  const bdRec = calcPensionBreakdown(results[optIdx].monthly, results[optIdx].bonus, years);
+  const diff = bdRec.total - bdBase.total;
+  const label = ['A','B','C'][optIdx];
+  const sign = diff > 0 ? '+' : '';
+  const msg = diff < -1000 ? '年金は少し減少します' : diff > 1000 ? '年金は少し増加します' : 'ほぼ同水準です';
+
+  box.innerHTML = `
+    <div class="pension-simple">
+      <div style="font-size:14px;margin-bottom:6px"><b>現状</b>を継続した場合:</div>
+      <div style="margin-left:12px">
+        公的年金 概算 <span class="highlight" style="font-size:17px">月 ${fmtYen(bdBase.total)} 円</span>
+        <span style="font-size:12px;color:#8b6c3d">
+          (基礎年金 ${fmtYen(bdBase.basic)}円 + 厚生年金 ${fmtYen(bdBase.reward)}円)
+        </span>
+      </div>
+      <div style="font-size:14px;margin:10px 0 6px"><b>おすすめプラン ${label}</b> にした場合:</div>
+      <div style="margin-left:12px">
+        公的年金 概算 <span class="highlight" style="font-size:17px">月 ${fmtYen(bdRec.total)} 円</span>
+        <span style="font-size:12px;color:#8b6c3d">
+          (基礎 ${fmtYen(bdRec.basic)}円 + 厚生 ${fmtYen(bdRec.reward)}円)
+        </span>
+        <span style="margin-left:6px;padding:2px 8px;border-radius:4px;background:${diff<-100?'#fed7d7':diff>100?'#c6f6d5':'#edf2f7'};color:${diff<-100?'#742a2a':diff>100?'#22543d':'#4a5568'};font-weight:bold;font-size:12px">
+          現状比 ${sign}${fmtYen(diff)}円/月
+        </span>
+      </div>
+      <div style="margin-top:10px;font-size:11.5px;color:#4a5568;padding-top:8px;border-top:1px dashed #f6ad55">
+        ※${msg}。<b>基礎年金は加入年数のみで決まる</b>ため役員報酬を変えても不変。差額はすべて厚生年金部分です。
+        社会保険料を減らす選択は「今の手取り増加」と「将来の年金減少」のトレードオフです。
+      </div>
+    </div>
+  `;
+}
+
+function recalculate() {
+  const common = getCommon();
+  updateCorpSummary(common);
+
+  // 配偶者分散モードの表示切替
+  document.getElementById('spouseModeSection').classList.toggle('enabled', common.spouseDistribute);
+
+  // 現状計算
+  const baselineMonthly = +document.getElementById('baselineMonthly').value || 0;
+  const baselineBonus = +document.getElementById('baselineBonus').value || 0;
+  const baseline = calcScenario(common, baselineMonthly, baselineBonus);
+  renderBaseline(baseline, common);
+
+  // 3パターン計算
+  const results = [];
+  for (let i = 0; i < 3; i++) {
+    const m = +document.querySelector(`.monthly[data-scenario="${i}"]`).value || 0;
+    const b = +document.querySelector(`.bonus[data-scenario="${i}"]`).value || 0;
+    results.push(calcScenario(common, m, b));
+  }
+
+  let optIdx = 0, optMax = -Infinity;
+  results.forEach((r, i) => {
+    const v = getOptimizationMetric(r);
+    if (v > optMax) { optMax = v; optIdx = i; }
+  });
+  results.forEach((r, i) => renderScenario(i, r, i === optIdx, baseline, common));
+
+  // グラフはChart.js未読込・描画失敗でも他の表示を止めない(A5)
+  const chartErr = document.getElementById('chartError');
+  if (typeof Chart === 'undefined') {
+    if (chartErr) chartErr.style.display = 'block';
+  } else {
+    try {
+      renderChart(common, baseline, results);
+      if (chartErr) chartErr.style.display = 'none';
+    } catch (e) {
+      if (chartErr) {
+        chartErr.style.display = 'block';
+        chartErr.textContent = 'グラフの描画中にエラーが発生しました: ' + e.message;
+      }
+    }
+  }
+  renderPension(common, baseline, results);
+  renderRecommendation(common, baseline, results, optIdx);
+  renderPensionSimple(common, baseline, results, optIdx);
+}
+
+function setViewMode(mode) {
+  viewMode = mode;
+  document.querySelectorAll('.view-btn').forEach(b => b.classList.toggle('active', b.dataset.view === mode));
+  document.body.classList.remove('view-corp', 'view-personal');
+  if (mode === 'corp') document.body.classList.add('view-corp');
+  if (mode === 'personal') document.body.classList.add('view-personal');
+  recalculate();
+}
+
+function findOptimal() {
+  const common = getCommon();
+  const maxM = Math.max(2000000, Math.ceil(common.profit / 12 / 100000) * 100000);
+  let bestM = 0, bestV = -Infinity;
+  for (let m = 0; m <= maxM; m += 10000) {
+    const r = calcScenario(common, m, 0);
+    const v = getOptimizationMetric(r);
+    if (v > bestV) { bestV = v; bestM = m; }
+  }
+  const offsets = [-300000, 0, 300000];
+  offsets.forEach((o, i) => {
+    document.querySelector(`.monthly[data-scenario="${i}"]`).value = Math.max(0, bestM + o);
+    document.querySelector(`.bonus[data-scenario="${i}"]`).value = 0;
+  });
+  recalculate();
+}
+
+function setupPrintHandler() {
+  document.getElementById('printBtn').addEventListener('click', () => {
+    document.getElementById('printClientName').textContent = document.getElementById('clientName').value || '';
+    document.getElementById('printClientDate').textContent = document.getElementById('clientDate').value || '';
+    document.getElementById('printClientStaff').textContent = document.getElementById('clientStaff').value || '';
+    // 全カード詳細を展開
+    document.querySelectorAll('.breakdown-detail').forEach(d => d.classList.remove('collapsed'));
+    document.querySelectorAll('.collapsible').forEach(c => c.classList.remove('collapsed'));
+    setTimeout(() => window.print(), 100);
+  });
+}
+
+function init() {
+  const prefSel = document.getElementById('prefecture');
+  PREF_LIST.forEach(([name, key]) => {
+    const o = document.createElement('option');
+    o.value = key; o.textContent = `${name} (${TAXCORE.C.hoken.kenpoRatesPercent[key].toFixed(2)}%)`;
+    if (key === 'tokyo') o.selected = true;
+    prefSel.appendChild(o);
+  });
+
+  // 今日の日付(ローカル日付。タイムゾーンずれを避けるため各要素から生成)
+  const today = new Date();
+  const _y = today.getFullYear();
+  const _m = String(today.getMonth() + 1).padStart(2, '0');
+  const _d = String(today.getDate()).padStart(2, '0');
+  document.getElementById('clientDate').value = `${_y}-${_m}-${_d}`;
+
+  document.querySelectorAll('input, select').forEach(el => {
+    if (el.id === 'clientName' || el.id === 'clientDate' || el.id === 'clientStaff') return;
+    el.addEventListener('input', recalculate);
+    el.addEventListener('change', recalculate);
+  });
+
+  document.getElementById('findOptimalBtn').addEventListener('click', findOptimal);
+  document.getElementById('resetBtn').addEventListener('click', () => {
+    document.getElementById('profit').value = 15000000;
+    document.getElementById('prefecture').value = 'tokyo';
+    document.getElementById('capitalCategory').value = 'small';
+    document.getElementById('employeeCount').value = 'low';
+    document.getElementById('capitalChargeMode').value = 'auto';
+    document.getElementById('age').value = '40to64';
+    document.getElementById('spouse').value = 'none';
+    document.getElementById('spouseIncome').value = 0;
+    ['depGeneral','depSpecial','depElderlyLive','depElderlyOther'].forEach(id => document.getElementById(id).value = 0);
+    document.getElementById('otherDeductionIncome').value = 0;
+    document.getElementById('otherDeductionResident').value = 0;
+    document.getElementById('spouseDistribute').checked = false;
+    document.getElementById('spouseMonthly').value = 100000;
+    document.getElementById('spouseBonus').value = 0;
+    document.getElementById('spouseAge').value = '40to64';
+    document.getElementById('baselineMonthly').value = 700000;
+    document.getElementById('baselineBonus').value = 0;
+    document.getElementById('pensionYears').value = 40;
+    [[0,500000,0],[1,800000,0],[2,1100000,0]].forEach(([i,m,b]) => {
+      document.querySelector(`.monthly[data-scenario="${i}"]`).value = m;
+      document.querySelector(`.bonus[data-scenario="${i}"]`).value = b;
+    });
+    recalculate();
+  });
+
+  document.querySelectorAll('.collapsible-header').forEach(h => {
+    h.addEventListener('click', () => h.closest('.collapsible').classList.toggle('collapsed'));
+  });
+
+  document.querySelectorAll('.view-btn').forEach(btn => {
+    btn.addEventListener('click', () => setViewMode(btn.dataset.view));
+  });
+
+  // 表示モード切替(顧客/事務所)
+  document.querySelectorAll('.mode-btn').forEach(btn => {
+    btn.addEventListener('click', () => setDisplayMode(btn.dataset.mode));
+  });
+
+  // 顧客モード時の①法人条件セクション折りたたみ
+  const corpH2 = document.querySelector('#section-corp h2');
+  if (corpH2) {
+    corpH2.addEventListener('click', () => {
+      if (displayMode === 'customer') {
+        document.getElementById('section-corp').classList.toggle('expanded');
+      }
+    });
+  }
+
+  setupPrintHandler();
+  recalculate();
+}
+
+function setDisplayMode(mode) {
+  displayMode = mode;
+  document.body.classList.remove('mode-customer', 'mode-office');
+  document.body.classList.add('mode-' + mode);
+  document.querySelectorAll('.mode-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
+  // 事務所モードでは詳細を折りたたみ状態に戻す
+  if (mode === 'customer') {
+    document.querySelectorAll('.breakdown-detail').forEach(d => d.classList.add('collapsed'));
+    document.querySelectorAll('.details-toggle').forEach(t => t.textContent = '▼ 内訳を見る');
+  }
+  recalculate();
+}
+
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>

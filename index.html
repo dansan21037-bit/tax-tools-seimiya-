@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>税務シミュレーター集</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; padding: 0; }
+  body {
+    font-family: "Segoe UI", "Hiragino Sans", "Yu Gothic UI", Meiryo, sans-serif;
+    background: #f4f6f9; color: #1e293b; font-size: 14px; line-height: 1.6;
+    display: flex; flex-direction: column;
+    min-height: 100vh; min-height: 100dvh;
+  }
+  a { color: inherit; }
+
+  /* ヘッダー */
+  header {
+    flex: 0 0 auto;
+    background: #fff; border-bottom: 1px solid #e2e8f0;
+    padding: 10px 16px;
+  }
+  .hd-inner { max-width: 1280px; margin: 0 auto; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  /* ここを事務所名に差し替えてください（例: 〇〇税理士事務所）。実際の事務所名が未設定のため、
+     現状は控えめなプレースホルダ表示にしてあります。 */
+  .office-name { font-size: 15px; font-weight: 700; color: #94a3b8; letter-spacing: .02em; }
+  .site-title { font-size: 13px; color: #64748b; }
+
+  /* タブ */
+  nav.tabs {
+    flex: 0 0 auto;
+    display: flex; gap: 6px; flex-wrap: nowrap;
+    overflow-x: auto; -webkit-overflow-scrolling: touch;
+    background: #fff; border-bottom: 1px solid #e2e8f0;
+    padding: 8px 12px; scrollbar-width: thin;
+  }
+  nav.tabs::-webkit-scrollbar { height: 6px; }
+  nav.tabs::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+  .tab-btn {
+    flex: 0 0 auto;
+    border: 1px solid #cbd5e1; background: #fff; border-radius: 10px; cursor: pointer;
+    padding: 9px 16px; font-size: 13.5px; font-weight: 600; color: #475569;
+    white-space: nowrap; display: inline-flex; align-items: center; gap: 6px;
+  }
+  .tab-btn .ic { font-size: 15px; }
+  .tab-btn.active { background: #1d4ed8; border-color: #1d4ed8; color: #fff; }
+  .tab-btn:hover:not(.active) { background: #eef2f7; }
+
+  /* 本体（iframe） */
+  main {
+    flex: 1 1 auto; display: flex; min-height: 60vh; min-height: 60dvh;
+    position: relative; background: #fff;
+  }
+  #appFrame { flex: 1 1 auto; width: 100%; height: 100%; border: 0; display: block; }
+
+  /* フッター（免責） */
+  footer {
+    flex: 0 0 auto;
+    background: #f8fafc; border-top: 1px dashed #e2e8f0;
+    padding: 8px 16px; text-align: center;
+  }
+  footer p {
+    max-width: 1280px; margin: 0 auto; font-size: 11px; color: #94a3b8; line-height: 1.7;
+  }
+
+  @media (max-width: 700px) {
+    header { padding: 8px 12px; }
+    nav.tabs { padding: 6px 8px; }
+    .tab-btn { padding: 8px 12px; font-size: 12.5px; }
+    footer { padding: 6px 10px; }
+    footer p { font-size: 10.5px; }
+  }
+</style>
+</head>
+<body>
+
+  <header>
+    <div class="hd-inner">
+      <span class="office-name">事務所名</span>
+      <span class="site-title">税務シミュレーター集</span>
+    </div>
+  </header>
+
+  <nav class="tabs" id="tabs"></nav>
+
+  <main>
+    <iframe id="appFrame" title="税務シミュレーター" src="apps/hojinnari-hikaku/index.html"></iframe>
+  </main>
+
+  <footer>
+    <p>
+      各シミュレーターの計算結果はすべて概算です。実際の税額・保険料・制度適用の可否等は、必ず顧問税理士にご確認ください。<br>
+      本ページは外部にデータを送信しません。入力内容は各シミュレーター内（このブラウザ）に留まります。
+    </p>
+  </footer>
+
+<script>
+'use strict';
+/* ================================================================
+   税務シミュレーター集 ホストページ
+   - 5アプリの定義（表示順・slug・タイトル・アイコンは固定）
+   - iframe#appFrame の src を切り替えるだけの単純なタブ切替
+   ================================================================ */
+var APPS = [
+  { slug: 'hojinnari-hikaku', label: '法人成り比較',       icon: '🏢' },
+  { slug: 'yakuin',           label: '役員報酬・法人税',    icon: '👔' },
+  { slug: 'zeikin-shaho',     label: '個人の税金・社保',    icon: '💴' },
+  { slug: 'setsubi',          label: '設備投資 税制選択',   icon: '🏭' },
+  { slug: 'mochikabu',        label: '持株会社・相続対策',  icon: '🏛' }
+];
+var DEFAULT_SLUG = APPS[0].slug;
+
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  });
+}
+
+function renderTabs(activeSlug) {
+  var el = document.getElementById('tabs');
+  el.innerHTML = APPS.map(function (a) {
+    return '<button type="button" class="tab-btn' + (a.slug === activeSlug ? ' active' : '') + '" ' +
+      'data-slug="' + esc(a.slug) + '" onclick="setTab(\'' + esc(a.slug) + '\')">' +
+      '<span class="ic">' + a.icon + '</span>' + esc(a.label) + '</button>';
+  }).join('');
+}
+
+function setTab(slug) {
+  var app = null;
+  for (var i = 0; i < APPS.length; i++) { if (APPS[i].slug === slug) { app = APPS[i]; break; } }
+  if (!app) return;
+  var frame = document.getElementById('appFrame');
+  var nextSrc = 'apps/' + app.slug + '/index.html';
+  if (frame.getAttribute('src') !== nextSrc) frame.setAttribute('src', nextSrc);
+  renderTabs(app.slug);
+}
+
+renderTabs(DEFAULT_SLUG);
+</script>
+</body>
+</html>

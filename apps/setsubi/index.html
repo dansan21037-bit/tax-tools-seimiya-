@@ -1,0 +1,791 @@
+<!-- 自動生成: publish.js により元ファイルから生成。直接この生成物を編集しないこと。修正は元ファイル側で行いnode publish.jsを再実行する -->
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta name="robots" content="noindex,nofollow">
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>設備投資 税制選択シミュレーター</title>
+<!-- 年度定数点検(2026-07-17): 法人税率・実効税率・税額控除率はすべてユーザー入力(DEFAULTSは初期表示値に過ぎない)。
+     令和8年度の所得税改正(基礎控除・給与所得控除・配偶者控除等所得要件・扶養親族要件)に該当する定数を持たない。
+     対応不要と判断。次回点検時は本コメントの日付を更新すること。 -->
+<style>
+  :root {
+    --blue: #2563eb; --blue-strong: #1d4ed8; --blue-bar: #3b82f6;
+    --blue-bg: #eff6ff; --blue-bg2: #dbeafe; --blue-border: #bfdbfe; --blue-text: #1e40af;
+    --green: #059669; --green-bar: #10b981; --green-text: #047857;
+    --green-bg: #ecfdf5; --green-bg2: #d1fae5; --green-border: #a7f3d0;
+    --amber: #d97706; --amber-bar: #f59e0b; --amber-bg: #fffbeb; --amber-border: #fcd34d; --amber-text: #b45309;
+    --rose: #e11d48;
+    --slate-50: #f8fafc; --slate-100: #f1f5f9; --slate-200: #e2e8f0; --slate-300: #cbd5e1;
+    --slate-400: #94a3b8; --slate-500: #64748b; --slate-600: #475569; --slate-700: #334155; --slate-900: #0f172a;
+    --shadow: 0 1px 2px rgba(15,23,42,.06), 0 1px 3px rgba(15,23,42,.05);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--slate-100);
+    color: var(--slate-900);
+    font-family: "Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Yu Gothic",Meiryo,"Noto Sans JP",system-ui,-apple-system,"Segoe UI",sans-serif;
+    line-height: 1.5;
+  }
+  .wrap { max-width: 1200px; margin: 0 auto; padding: 0 16px; }
+  .tnum { font-variant-numeric: tabular-nums; }
+
+  .site-header { background: #fff; border-top: 4px solid var(--blue); box-shadow: var(--shadow); }
+  .header-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-top: 14px; padding-bottom: 14px; }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .logo { width: 40px; height: 40px; border-radius: 10px; background: var(--blue); color: #fff; font-weight: 700; font-size: 20px; display: flex; align-items: center; justify-content: center; }
+  .brand h1 { margin: 0; font-size: 19px; font-weight: 700; letter-spacing: -.01em; }
+  .brand p { margin: 2px 0 0; font-size: 13px; color: var(--slate-500); }
+  .header-actions { display: flex; align-items: center; gap: 10px; }
+  .unit-toggle { display: inline-flex; border: 1px solid var(--slate-300); border-radius: 10px; padding: 2px; background: #fff; }
+  .unit-toggle button { border: 0; background: transparent; color: var(--slate-600); border-radius: 8px; padding: 6px 14px; font-size: 14px; font-weight: 600; cursor: pointer; }
+  .unit-toggle button.active { background: var(--blue); color: #fff; }
+
+  .btn-primary { background: var(--blue); color: #fff; border: 0; border-radius: 10px; padding: 9px 16px; font-size: 14px; font-weight: 600; cursor: pointer; box-shadow: var(--shadow); }
+  .btn-primary:hover { background: var(--blue-strong); }
+  .btn-ghost { background: #fff; color: var(--slate-600); border: 1px solid var(--slate-300); border-radius: 6px; padding: 4px 10px; font-size: 12px; cursor: pointer; }
+  .btn-ghost:hover { background: var(--slate-50); }
+
+  .main-grid { display: grid; grid-template-columns: 1fr; gap: 24px; padding-top: 24px; padding-bottom: 40px; }
+  @media (min-width: 960px) { .main-grid { grid-template-columns: 340px minmax(0,1fr); } }
+
+  .card { background: #fff; border: 1px solid var(--slate-200); border-radius: 16px; padding: 20px; box-shadow: var(--shadow); }
+  .card-title { margin: 0; font-size: 14px; font-weight: 600; color: var(--slate-700); }
+  .row-between { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 16px; }
+
+  .sec { display: flex; align-items: center; gap: 8px; margin: 22px 0 14px; font-size: 15px; font-weight: 600; color: var(--slate-900); }
+  .sec-bar { width: 6px; height: 20px; border-radius: 999px; background: var(--blue); }
+  .grid2 { display: grid; grid-template-columns: 1fr; gap: 6px 16px; }
+  @media (min-width: 480px) { .grid2 { grid-template-columns: 1fr 1fr; } }
+  .field { margin-bottom: 8px; }
+  .field.span2 { grid-column: 1 / -1; }
+  .field label { display: block; margin-bottom: 4px; font-size: 13px; font-weight: 500; color: var(--slate-700); }
+  .field input[type=text], .field input[type=number], .field select {
+    width: 100%; border: 1px solid var(--slate-300); border-radius: 8px; padding: 8px 10px; font-size: 15px;
+    color: var(--slate-900); background: #fff; outline: none; font-family: inherit;
+  }
+  .field input:focus, .field select:focus { border-color: var(--blue); box-shadow: 0 0 0 3px var(--blue-bg2); }
+  .suffixed { position: relative; }
+  .suffixed input { padding-right: 34px; text-align: right; }
+  .suffixed > span { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-size: 13px; color: var(--slate-400); pointer-events: none; }
+  .echo { margin: 4px 0 0; min-height: 16px; font-size: 12px; color: var(--slate-500); text-align: right; }
+  .hint { margin: 4px 0 0; font-size: 12px; color: var(--slate-500); }
+  .note { margin: 0 0 12px; font-size: 12px; color: var(--slate-600); background: var(--slate-50); border-radius: 8px; padding: 8px 10px; }
+  .presets { display: flex; gap: 8px; margin-top: 6px; }
+  .presets button { border: 1px solid var(--slate-300); background: #fff; color: var(--slate-600); border-radius: 6px; padding: 3px 10px; font-size: 12px; font-weight: 500; cursor: pointer; }
+  .presets button.active { border-color: var(--blue); background: var(--blue-bg); color: var(--blue-text); }
+  input[type=number]::-webkit-outer-spin-button, input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  input[type=number] { -moz-appearance: textfield; appearance: textfield; }
+
+  .stack > * + * { margin-top: 16px; }
+  .warn { display: flex; gap: 8px; align-items: flex-start; background: var(--amber-bg); border: 1px solid var(--amber-border); color: #78350f; border-radius: 12px; padding: 12px; font-size: 14px; }
+
+  .hero { border: 1px solid var(--slate-200); border-top: 4px solid var(--slate-400); border-radius: 16px; background: #fff; padding: 22px; box-shadow: var(--shadow); }
+  .hero.blue { border-top-color: var(--blue); } .hero.green { border-top-color: var(--green); } .hero.slate { border-top-color: var(--slate-400); }
+  .hero-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .badge { display: inline-block; border-radius: 999px; padding: 4px 12px; font-size: 12px; font-weight: 700; color: #fff; }
+  .badge.blue { background: var(--blue); } .badge.green { background: var(--green); } .badge.slate { background: var(--slate-500); }
+  .hero-sub { font-size: 12px; font-weight: 500; color: var(--slate-500); }
+  .hero-main { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 4px 16px; margin-top: 12px; }
+  .win-label { font-size: 28px; font-weight: 800; }
+  .win-label.blue { color: var(--blue-text); } .win-label.green { color: var(--green-text); } .win-label.slate { color: var(--slate-700); }
+  .diff { font-size: 14px; color: var(--slate-600); }
+  .diff b { font-size: 21px; font-weight: 800; color: var(--slate-900); }
+
+  .bars { margin-top: 20px; display: flex; flex-direction: column; gap: 12px; }
+  .bar-row .bar-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+  .bar-label { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; color: var(--slate-700); }
+  .dot { width: 10px; height: 10px; border-radius: 999px; display: inline-block; }
+  .dot.blue { background: var(--blue-bar); } .dot.green { background: var(--green-bar); }
+  .bar-amount { font-size: 14px; font-weight: 700; }
+  .tag-win { background: #fef3c7; color: var(--amber-text); border: 1px solid var(--amber-border); border-radius: 999px; padding: 1px 8px; font-size: 11px; font-weight: 700; }
+  .bar-track { height: 16px; border-radius: 999px; background: var(--slate-100); overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 999px; }
+  .bar-fill.blue { background: var(--blue-bar); } .bar-fill.green { background: var(--green-bar); }
+  .cap { margin: 8px 0 0; font-size: 11px; color: var(--slate-400); line-height: 1.6; }
+
+  .firstyear { margin-top: 16px; background: var(--slate-50); border-radius: 8px; padding: 9px 12px; font-size: 14px; }
+  .firstyear .muted { color: var(--slate-500); } .firstyear b { color: var(--slate-900); }
+
+  .plans { display: grid; grid-template-columns: 1fr; gap: 16px; }
+  @media (min-width: 560px) { .plans { grid-template-columns: 1fr 1fr; } }
+  .plan { border: 1px solid var(--slate-200); border-radius: 16px; background: #fff; padding: 16px; box-shadow: var(--shadow); }
+  .plan.win-blue { border-color: #60a5fa; box-shadow: 0 0 0 2px var(--blue-border); }
+  .plan.win-green { border-color: #34d399; box-shadow: 0 0 0 2px var(--green-border); }
+  .plan-head { display: flex; align-items: center; justify-content: space-between; }
+  .plan-name { display: flex; align-items: center; gap: 8px; font-weight: 700; color: var(--slate-700); }
+  .pill { border-radius: 999px; padding: 2px 9px; font-size: 11px; font-weight: 700; color: #fff; }
+  .pill.blue { background: var(--blue); } .pill.green { background: var(--green); }
+  .plan dl { margin: 12px 0 0; }
+  .plan .line { display: flex; align-items: baseline; justify-content: space-between; padding: 3px 0; font-size: 14px; }
+  .plan .line.top-border { border-top: 1px solid var(--slate-100); margin-top: 4px; padding-top: 8px; }
+  .plan .line dt { color: var(--slate-500); margin: 0; }
+  .plan .big { font-size: 20px; font-weight: 800; color: var(--slate-900); }
+  .plan .mid { font-weight: 600; color: var(--slate-700); }
+
+  .gauge-head { display: flex; align-items: center; justify-content: space-between; }
+  .gauge-head h4 { margin: 0; font-weight: 700; color: var(--slate-700); }
+  .gauge-rate { font-size: 14px; font-weight: 700; }
+  .prog-track { margin-top: 8px; height: 12px; border-radius: 999px; background: var(--slate-100); overflow: hidden; }
+  .prog-fill { height: 100%; border-radius: 999px; }
+  .prog-fill.green { background: var(--green-bar); } .prog-fill.amber { background: var(--amber-bar); }
+  .gauge-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; text-align: center; margin: 14px 0 0; }
+  .gauge-grid dt { font-size: 12px; color: var(--slate-500); margin: 0; }
+  .gauge-grid dd { margin: 2px 0 0; font-weight: 700; }
+
+  h3.block-title { margin: 0 0 4px; font-size: 14px; font-weight: 600; color: var(--slate-700); }
+  .legend { display: inline-flex; gap: 12px; font-size: 12px; color: var(--slate-500); margin-left: 12px; }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .table-note { margin: 0 0 8px; font-size: 12px; color: var(--slate-500); line-height: 1.6; }
+  .chart-svg { width: 100%; height: auto; display: block; }
+
+  .table-scroll { overflow-x: auto; border: 1px solid var(--slate-200); border-radius: 12px; }
+  table.cmp { width: 100%; min-width: 760px; border-collapse: collapse; font-size: 14px; }
+  table.cmp th, table.cmp td { padding: 8px 10px; }
+  table.cmp thead .g-lump { background: var(--blue-bg2); color: var(--blue-text); font-weight: 700; text-align: center; border-left: 2px solid var(--blue-border); }
+  table.cmp thead .g-credit { background: var(--green-bg2); color: var(--green-text); font-weight: 700; text-align: center; border-left: 2px solid var(--green-border); }
+  table.cmp thead .s { font-size: 12px; font-weight: 500; color: var(--slate-600); text-align: right; }
+  table.cmp thead .s-lump { background: var(--blue-bg); border-left: 2px solid var(--blue-border); }
+  table.cmp thead .s-lump2 { background: var(--blue-bg); }
+  table.cmp thead .s-credit { background: var(--green-bg); border-left: 2px solid var(--green-border); }
+  table.cmp thead .s-credit2 { background: var(--green-bg); }
+  table.cmp thead .head-plain { background: var(--slate-100); color: var(--slate-600); font-weight: 600; }
+  table.cmp .col-period { text-align: left; }
+  table.cmp tbody td { border-bottom: 1px solid var(--slate-100); text-align: right; }
+  table.cmp tbody td.col-period { text-align: left; font-weight: 600; color: var(--slate-700); }
+  table.cmp td.lump { background: rgba(239,246,255,.5); }
+  table.cmp td.credit { background: rgba(236,253,245,.5); }
+  table.cmp td.bl-blue { border-left: 2px solid #bfdbfe; }
+  table.cmp td.bl-green { border-left: 2px solid #a7f3d0; }
+  table.cmp td.bl { border-left: 1px solid var(--slate-200); }
+  table.cmp tfoot td { background: var(--slate-100); font-weight: 700; text-align: right; }
+  table.cmp tfoot td.col-period { text-align: left; }
+  table.cmp tfoot td.win-blue { background: var(--blue-bg2); color: var(--blue-text); }
+  table.cmp tfoot td.win-green { background: var(--green-bg2); color: var(--green-text); }
+  .num { font-variant-numeric: tabular-nums; }
+  .num.neg { color: var(--rose); }
+  .num.pos { color: var(--green-text); }
+
+  .mcards { display: none; }
+  .mcard { border: 1px solid var(--slate-200); border-radius: 12px; background: #fff; padding: 16px; }
+  .mcard + .mcard, .mcards .mtotal { margin-top: 12px; }
+  .mcard-head { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--slate-100); padding-bottom: 8px; }
+  .mcard-head b { font-weight: 700; color: var(--slate-700); }
+  .mcard-head span { font-size: 12px; color: var(--slate-500); }
+  .mbody { display: grid; grid-template-columns: 1fr; gap: 12px; margin-top: 12px; }
+  @media (min-width: 420px) { .mbody { grid-template-columns: 1fr 1fr; } }
+  .mblock { border-left: 4px solid var(--blue-bar); background: rgba(239,246,255,.6); border-radius: 8px; padding: 10px; }
+  .mblock.credit { border-left-color: var(--green-bar); background: rgba(236,253,245,.6); }
+  .mblock .t { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; margin-bottom: 6px; }
+  .mblock.lump .t { color: var(--blue-text); } .mblock.credit .t { color: var(--green-text); }
+  .mblock .line { display: flex; justify-content: space-between; font-size: 14px; padding: 2px 0; }
+  .mblock .line dt { color: var(--slate-500); margin: 0; }
+  .mblock .line.bt { border-top: 1px solid var(--green-border); margin-top: 3px; padding-top: 5px; }
+  .mtotal { border: 1px solid var(--slate-300); border-radius: 12px; background: var(--slate-100); padding: 16px; }
+  .mtotal b { display: block; margin-bottom: 6px; color: var(--slate-700); }
+  .mtotal .line { display: flex; justify-content: space-between; font-size: 14px; padding: 2px 0; }
+  .mtotal .line dt { color: var(--slate-500); margin: 0; }
+
+  .comment { border: 1px solid var(--slate-200); border-radius: 16px; background: #fff; padding: 20px; box-shadow: var(--shadow); }
+  .comment h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; font-size: 14px; font-weight: 600; color: var(--slate-700); }
+  .comment h3 .sec-bar { width: 6px; height: 20px; }
+  .comment .c-title { font-size: 16px; font-weight: 700; color: var(--slate-900); margin: 0; }
+  .comment .c-body { margin-top: 8px; font-size: 14px; color: var(--slate-700); }
+  .comment .c-body p { margin: 0 0 12px; white-space: pre-line; }
+  .disclaimer { font-size: 12px; color: var(--slate-400); line-height: 1.7; }
+
+  .print-only { display: none; }
+  .preport-head { display: flex; align-items: flex-end; justify-content: space-between; border-bottom: 2px solid var(--slate-700); padding-bottom: 8px; margin-bottom: 16px; }
+  .preport-head h1 { margin: 0; font-size: 20px; }
+  .preport-head .sub { font-size: 13px; color: var(--slate-600); }
+  .preport-head .meta { text-align: right; font-size: 13px; color: var(--slate-600); }
+  .preport-head .meta .cn { font-size: 16px; font-weight: 700; color: var(--slate-900); }
+  .pcond h2 { margin: 0 0 8px; font-size: 14px; }
+  .pcond-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 40px; font-size: 13px; }
+  .pcond-grid .r { display: flex; justify-content: space-between; border-bottom: 1px solid var(--slate-100); padding: 2px 0; }
+  .pcond-grid .r .k { color: var(--slate-500); }
+
+  @media screen and (max-width: 719px) {
+    .table-scroll { display: none; }
+    .mcards { display: block; }
+  }
+
+  @media print {
+    @page { size: A4 portrait; margin: 12mm; }
+    body { background: #fff; }
+    * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+    .no-print { display: none !important; }
+    .print-only { display: block !important; }
+    .main-grid { display: block; padding: 0; }
+    .table-scroll { display: block !important; overflow: visible; }
+    .mcards { display: none !important; }
+    table.cmp { min-width: 0 !important; width: 100% !important; font-size: 10px; }
+    table.cmp th, table.cmp td { padding: 3px 5px !important; }
+    .break-avoid { break-inside: avoid; }
+    .disclaimer { color: var(--slate-500); }
+  }
+</style>
+</head>
+<body>
+  <header class="site-header no-print">
+    <div class="wrap header-inner">
+      <div class="brand">
+        <div class="logo">税</div>
+        <div>
+          <h1>設備投資 税制選択シミュレーター</h1>
+          <p>一括償却（即時償却）と税額控除を耐用年数の全期間で比較</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <div class="unit-toggle">
+          <button id="unitYen" type="button" class="active">円</button>
+          <button id="unitThousand" type="button">千円</button>
+        </div>
+        <button id="printBtn" class="btn-primary" type="button">🖨 PDF出力 / 印刷</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap main-grid">
+    <aside class="no-print">
+      <div class="card">
+        <div class="row-between">
+          <h2 class="card-title">入力条件</h2>
+          <button id="resetBtn" class="btn-ghost" type="button">初期値に戻す</button>
+        </div>
+
+        <div class="field">
+          <label for="clientName">顧問先名・案件名（任意）</label>
+          <input id="clientName" type="text" placeholder="例：株式会社〇〇 御中" />
+          <p class="hint">PDF出力時の見出しに表示されます。</p>
+        </div>
+
+        <h3 class="sec"><span class="sec-bar"></span>設備情報</h3>
+        <div class="grid2">
+          <div class="field">
+            <label>取得価額</label>
+            <div class="suffixed"><input id="assetCost" type="number" min="0" value="5000000" placeholder="例：5,000,000" /><span>円</span></div>
+            <p class="echo" id="echo-assetCost"></p>
+          </div>
+          <div class="field">
+            <label>耐用年数</label>
+            <div class="suffixed"><input id="usefulLife" type="number" min="0" value="5" placeholder="例：5" /><span>年</span></div>
+          </div>
+          <div class="field span2">
+            <label>償却方法（通常償却）</label>
+            <select id="depMethod">
+              <option value="straight">定額法</option>
+              <option value="declining">定率法（200%）</option>
+            </select>
+            <p class="hint" id="hint-dep"></p>
+          </div>
+          <div class="field span2">
+            <label>設備の使用開始時期（1期目）</label>
+            <select id="firstYearMonths">
+              <option value="12">期首（初月）に取得 ― 通常償却 12ヶ月</option>
+              <option value="6">期の途中で取得 ― 通常償却 6ヶ月</option>
+              <option value="1">決算月に取得 ― 通常償却 1ヶ月</option>
+            </select>
+            <p class="hint">通常償却は1期目を月割。即時償却は時期に関わらず全額償却できます。</p>
+          </div>
+          <div class="field">
+            <label>税額控除率</label>
+            <div class="suffixed"><input id="taxCreditRate" type="number" min="0" value="10" /><span>％</span></div>
+            <div class="presets">
+              <button type="button" data-target="taxCreditRate" data-val="7">7％</button>
+              <button type="button" data-target="taxCreditRate" data-val="10">10％</button>
+            </div>
+          </div>
+          <div class="field">
+            <label>法人税率</label>
+            <div class="suffixed"><input id="corporateTaxRate" type="number" min="0" value="15" /><span>％</span></div>
+            <p class="hint">税額控除の上限判定に使用</p>
+          </div>
+          <div class="field">
+            <label>実効税率</label>
+            <div class="suffixed"><input id="effectiveTaxRate" type="number" min="0" value="30" /><span>％</span></div>
+            <p class="hint">償却による税負担の概算に使用</p>
+          </div>
+          <div class="field">
+            <label>税額控除上限率</label>
+            <div class="suffixed"><input id="taxCreditCapRate" type="number" min="0" value="20" /><span>％</span></div>
+            <p class="hint">法人税額に対する上限（通常20％）</p>
+          </div>
+          <div class="field span2">
+            <label>税額控除の繰越年数</label>
+            <select id="carry">
+              <option value="0">0年（1期目のみ使用）</option>
+              <option value="1" selected>1年（1期目・2期目で使用）</option>
+              <option value="5">5年内で使用（1〜5期目）</option>
+            </select>
+          </div>
+        </div>
+
+        <h3 class="sec"><span class="sec-bar"></span>利益予測</h3>
+        <p class="note"><b>対象資産の償却を入れる前</b>の毎期の利益です。耐用年数の全期間、毎期同額と仮定して比較します。</p>
+        <div class="grid2">
+          <div class="field">
+            <label>年間 償却前利益（毎期）</label>
+            <div class="suffixed"><input id="annualProfit" type="number" min="0" value="10000000" placeholder="例：10,000,000" /><span>円</span></div>
+            <p class="echo" id="echo-annualProfit"></p>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <section>
+      <div id="results"></div>
+    </section>
+  </main>
+
+<script>
+  "use strict";
+
+  const DEFAULTS = {
+    clientName: "", assetCost: 5000000, usefulLife: 5, depMethod: "straight",
+    firstYearMonths: 12, annualProfit: 10000000, taxCreditRate: 10, corporateTaxRate: 15,
+    effectiveTaxRate: 30, taxCreditCapRate: 20, carry: 1,
+  };
+  const MAX_HORIZON = 50;
+  let currentUnit = "yen"; // "yen" | "thousand"
+
+  // ---- フォーマッタ ----
+  const yenFmt = new Intl.NumberFormat("ja-JP", { style: "currency", currency: "JPY", maximumFractionDigits: 0 });
+  const safe = (v) => (Number.isFinite(v) ? v : 0);
+  const fmtYen = (v) => yenFmt.format(Math.round(safe(v)));
+  const fmtThousand = (v) => Math.round(safe(v) / 1000).toLocaleString("ja-JP") + "千円";
+  const formatAmount = (v, unit) => (unit === "thousand" ? fmtThousand(v) : fmtYen(v));
+  const fmtYenText = (v) => Math.round(safe(v)).toLocaleString("ja-JP") + "円";
+  const fmtPct = (r) => (safe(r) * 100).toFixed(1) + "％";
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  // ---- 償却スケジュール ----
+  // 1期目は事業供用月数(m1)で月割。その分末尾が1年延びる。
+  function straightSchedule(cost, life, horizon, m1) {
+    const annual = life > 0 ? Math.round(cost / life) : 0;
+    const spanYears = life + (m1 < 12 ? 1 : 0);
+    const sched = []; let cum = 0;
+    for (let i = 0; i < horizon; i++) {
+      let dep = 0;
+      if (i < spanYears && cum < cost && life > 0) {
+        if (i === 0) dep = Math.round((cost / life) * (m1 / 12));
+        else if (i === spanYears - 1) dep = Math.max(cost - cum, 0);
+        else dep = annual;
+        dep = Math.min(Math.max(dep, 0), cost - cum);
+        cum += dep;
+      }
+      sched.push(dep);
+    }
+    return sched;
+  }
+  function decliningSchedule(cost, life, horizon, m1) {
+    const rate = life > 0 ? 2 / life : 0;
+    const spanYears = life + (m1 < 12 ? 1 : 0);
+    const sched = []; let book = cost;
+    for (let i = 0; i < horizon; i++) {
+      let dep = 0;
+      if (i < spanYears && book > 0 && life > 0) {
+        if (i === 0) dep = Math.round(book * rate * (m1 / 12));
+        else if (i === spanYears - 1) dep = book;
+        else {
+          const remainingYears = Math.max(spanYears - i, 1);
+          dep = Math.max(Math.round(book * rate), Math.round(book / remainingYears));
+        }
+        dep = Math.min(Math.max(dep, 0), book);
+        book -= dep;
+      }
+      sched.push(dep);
+    }
+    return sched;
+  }
+
+  // ---- 1案シミュレーション（欠損金の繰越控除あり） ----
+  function simulatePlan(horizon, profit, depSchedule, useCredit, eff, corp, capRate, candidate, carry) {
+    let lossCarry = 0, remainingCredit = candidate;
+    const out = [];
+    for (let i = 0; i < horizon; i++) {
+      const dep = depSchedule[i] || 0;
+      const ownTaxable = profit - dep;
+      let taxable;
+      if (ownTaxable < 0) { taxable = 0; lossCarry += -ownTaxable; }
+      else { const offset = Math.min(ownTaxable, lossCarry); taxable = ownTaxable - offset; lossCarry -= offset; }
+      const taxBefore = Math.round(taxable * eff);
+      const corpBefore = Math.round(taxable * corp);
+      const limit = Math.round(corpBefore * capRate);
+      const canUse = useCredit && i <= carry;
+      const used = canUse ? Math.max(Math.min(remainingCredit, limit, taxBefore), 0) : 0;
+      const after = Math.max(taxBefore - used, 0);
+      remainingCredit -= used;
+      out.push({ year: i + 1, profitBeforeDepreciation: profit, depreciation: dep, taxableIncome: ownTaxable, taxBeforeCredit: taxBefore, corporateTaxBeforeCredit: corpBefore, taxCreditLimit: limit, taxCreditUsed: used, taxAfterCredit: after, remainingTaxCredit: remainingCredit });
+    }
+    return out;
+  }
+
+  function runSimulation(input) {
+    const assetCost = safe(input.assetCost);
+    const usefulLife = Math.max(Math.floor(safe(input.usefulLife)), 0);
+    const method = input.depreciationMethod === "declining" ? "declining" : "straight";
+    const annualProfit = safe(input.annualProfit);
+    const eff = safe(input.effectiveTaxRate) / 100;
+    const corp = safe(input.corporateTaxRate) / 100;
+    const creditRate = safe(input.taxCreditRate) / 100;
+    const capRate = safe(input.taxCreditCapRate) / 100;
+    const carry = safe(input.taxCreditCarryForwardYears);
+    const firstYearMonths = Math.min(Math.max(Math.round(safe(input.firstYearMonths)) || 12, 1), 12);
+
+    const spanYears = usefulLife + (firstYearMonths < 12 ? 1 : 0);
+    const horizon = Math.min(Math.max(spanYears, carry + 1, 1), MAX_HORIZON);
+    const lumpSchedule = Array.from({ length: horizon }, (_, i) => (i === 0 ? assetCost : 0));
+    const normalSchedule = method === "declining"
+      ? decliningSchedule(assetCost, usefulLife, horizon, firstYearMonths)
+      : straightSchedule(assetCost, usefulLife, horizon, firstYearMonths);
+    const candidate = Math.round(assetCost * creditRate);
+
+    const lumpYearly = simulatePlan(horizon, annualProfit, lumpSchedule, false, eff, corp, capRate, 0, carry);
+    const creditYearly = simulatePlan(horizon, annualProfit, normalSchedule, true, eff, corp, capRate, candidate, carry);
+
+    const lumpTotal = lumpYearly.reduce((s, y) => s + y.taxAfterCredit, 0);
+    const creditTotal = creditYearly.reduce((s, y) => s + y.taxAfterCredit, 0);
+    const lumpFirst = lumpYearly.length ? lumpYearly[0].taxAfterCredit : 0;
+    const creditFirst = creditYearly.length ? creditYearly[0].taxAfterCredit : 0;
+    const usedTotal = creditYearly.reduce((s, y) => s + y.taxCreditUsed, 0);
+    const unused = Math.max(candidate - usedTotal, 0);
+    const usageRate = candidate > 0 ? usedTotal / candidate : 0;
+
+    let recommended = "same";
+    if (lumpTotal < creditTotal) recommended = "lumpSum";
+    else if (creditTotal < lumpTotal) recommended = "taxCredit";
+    const advantage = Math.abs(lumpTotal - creditTotal);
+
+    let firstYearAdvantage = "same";
+    if (lumpFirst < creditFirst) firstYearAdvantage = "lumpSum";
+    else if (creditFirst < lumpFirst) firstYearAdvantage = "taxCredit";
+
+    const warnings = [];
+    if ((lumpYearly.length ? lumpYearly[0].taxableIncome : 0) < 0) {
+      warnings.push("即時償却（一括償却）を選択すると、1期目の課税所得が赤字になります。銀行提出決算や利益を残したい場合は注意が必要です。");
+    }
+
+    return {
+      horizonYears: horizon, usefulLife, firstYearMonths, depreciationMethod: method,
+      lumpSum: { yearly: lumpYearly, totalTax: lumpTotal, firstYearTax: lumpFirst },
+      taxCredit: { yearly: creditYearly, totalTax: creditTotal, firstYearTax: creditFirst, taxCreditCandidate: candidate, totalTaxCreditUsed: usedTotal, unusedTaxCredit: unused, taxCreditUsageRate: usageRate },
+      judgment: { recommended, advantageAmount: advantage, firstYearAdvantage, warningMessages: warnings, comment: buildComment(recommended, advantage, method, usefulLife) },
+    };
+  }
+
+  function buildComment(recommended, advantage, method, usefulLife) {
+    const methodName = method === "declining" ? "定率法" : "定額法";
+    if (recommended === "taxCredit") {
+      return "判定結果：税額控除が有利です。\n\n即時償却（一括償却）は取得価額を1期目に全額償却できますが、その分その後の償却がなくなります。償却で減らせる税額の総額は通常償却（" + methodName + "）と変わらず、主な効果は「納税の前倒し（当期の資金繰り）」です。\n一方、税額控除は通常どおりの償却に加えて税額控除を受けられるため、控除を使い切れる限り、耐用年数（" + usefulLife + "年）全体では" + fmtYenText(advantage) + "分、税額控除のほうが税負担を抑えられます。\n\nただし、1期目の納税額だけを見ると即時償却のほうが低くなります。\n当期の資金繰りを最優先する場合は即時償却、利益が継続して見込まれ累計の節税を重視する場合は税額控除が適しています。";
+    }
+    if (recommended === "lumpSum") {
+      return "判定結果：即時償却が有利です。\n\nこのケースでは税額控除を十分に使い切れず、即時償却による償却の前倒し効果が上回りました。\n即時償却で取得価額を1期目に大きく償却することで、耐用年数全体の税負担を抑えられます。\n\nただし、即時償却は1期目の利益が大きく下がります。\n銀行提出決算や利益を残したい事情がある場合は注意してください。";
+    }
+    return "判定結果：耐用年数全体の税負担はほぼ互角です。\n\n税額控除を使い切れない（法人税額が不足している、または対象期に控除を充てきれない）ため、税額控除の上乗せメリットがほとんど効いていません。\n即時償却と通常償却（" + methodName + "）は償却の総額が同じため、最終的な税負担はほぼ変わりません。\n\nこの場合は、1期目の納税額を下げて資金繰りを楽にできる即時償却が選択肢になります。\n利益が伸びて控除を使い切れる見込みがあるなら、税額控除も再検討に値します。";
+  }
+
+  // ---- 入力読み取り ----
+  const numVal = (id) => { const el = document.getElementById(id); const n = parseFloat(el ? el.value : ""); return Number.isFinite(n) ? n : 0; };
+  function readInput() {
+    return {
+      assetCost: numVal("assetCost"),
+      usefulLife: numVal("usefulLife"),
+      depreciationMethod: document.getElementById("depMethod").value,
+      firstYearMonths: numVal("firstYearMonths"),
+      annualProfit: numVal("annualProfit"),
+      taxCreditRate: numVal("taxCreditRate"),
+      corporateTaxRate: numVal("corporateTaxRate"),
+      effectiveTaxRate: numVal("effectiveTaxRate"),
+      taxCreditCapRate: numVal("taxCreditCapRate"),
+      taxCreditCarryForwardYears: numVal("carry"),
+    };
+  }
+
+  const WINTXT = { taxCredit: "税額控除", lumpSum: "即時償却", same: "両案 同程度" };
+
+  // ---- 税額推移グラフ（SVG・棒グラフ） ----
+  function niceCeil(v) {
+    if (v <= 0) return 1;
+    const p = Math.pow(10, Math.floor(Math.log10(v)));
+    const k = v / p;
+    const step = k <= 1 ? 1 : k <= 2 ? 2 : k <= 5 ? 5 : 10;
+    return step * p;
+  }
+  function buildChart(r, unit) {
+    const n = r.horizonYears;
+    const lump = r.lumpSum.yearly.map((y) => y.taxAfterCredit);
+    const credit = r.taxCredit.yearly.map((y) => y.taxAfterCredit);
+    const maxY = niceCeil(Math.max.apply(null, lump.concat(credit).concat([1])));
+    const W = 680, H = 340, padL = 72, padR = 16, padT = 44, padB = 46;
+    const plotW = W - padL - padR, plotH = H - padT - padB;
+    const slotW = plotW / n, barW = Math.min(slotW * 0.32, 26);
+    const cx = (i) => padL + (i + 0.5) * slotW;
+    const yOf = (v) => padT + plotH - (v / maxY) * plotH;
+    const ticks = [0, 0.25, 0.5, 0.75, 1].map((t) => maxY * t);
+    const xStep = n <= 12 ? 1 : Math.ceil(n / 12);
+    const showValues = n <= 8 && barW >= 14;
+    let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" class="chart-svg" role="img" aria-label="税額推移グラフ">';
+    ticks.forEach((v, i) => {
+      s += '<line x1="' + padL + '" y1="' + yOf(v) + '" x2="' + (W - padR) + '" y2="' + yOf(v) + '" stroke="' + (i === 0 ? '#cbd5e1' : '#e2e8f0') + '" stroke-width="1"/>';
+      s += '<text x="' + (padL - 8) + '" y="' + (yOf(v) + 4) + '" text-anchor="end" font-size="11" fill="#64748b">' + formatAmount(v, unit) + '</text>';
+    });
+    r.lumpSum.yearly.forEach((yr, i) => {
+      const lv = lump[i], cv = credit[i], lx = cx(i) - barW - 1.5, cxp = cx(i) + 1.5;
+      s += '<rect x="' + lx + '" y="' + yOf(lv) + '" width="' + barW + '" height="' + Math.max(padT + plotH - yOf(lv), 0) + '" rx="2" fill="#3b82f6"/>';
+      s += '<rect x="' + cxp + '" y="' + yOf(cv) + '" width="' + barW + '" height="' + Math.max(padT + plotH - yOf(cv), 0) + '" rx="2" fill="#10b981"/>';
+      if (showValues) {
+        s += '<text x="' + (lx + barW / 2) + '" y="' + (yOf(lv) - 4) + '" text-anchor="middle" font-size="9" fill="#1e40af">' + formatAmount(lv, "thousand") + '</text>';
+        s += '<text x="' + (cxp + barW / 2) + '" y="' + (yOf(cv) - 4) + '" text-anchor="middle" font-size="9" fill="#047857">' + formatAmount(cv, "thousand") + '</text>';
+      }
+      if (i % xStep === 0 || i === n - 1) s += '<text x="' + cx(i) + '" y="' + (H - padB + 16) + '" text-anchor="middle" font-size="11" fill="#475569">' + yr.year + '</text>';
+    });
+    s += '<text x="' + (padL + plotW / 2) + '" y="' + (H - 6) + '" text-anchor="middle" font-size="11" fill="#94a3b8">期（年）</text>';
+    s += '<rect x="' + padL + '" y="14" width="12" height="12" rx="2" fill="#3b82f6"/><text x="' + (padL + 17) + '" y="24" font-size="12" fill="#334155">即時償却案</text>';
+    s += '<rect x="' + (padL + 96) + '" y="14" width="12" height="12" rx="2" fill="#10b981"/><text x="' + (padL + 113) + '" y="24" font-size="12" fill="#334155">税額控除案</text>';
+    if (showValues) s += '<text x="' + (W - padR) + '" y="24" text-anchor="end" font-size="10" fill="#94a3b8">数値は千円</text>';
+    s += '</svg>';
+    return '<div class="card break-avoid"><h3 class="block-title">税額の推移（各期の税額・税額控除後）</h3><p class="table-note">棒が低いほどその期の税額が少なく有利です。即時償却は1期目を大きく償却 → 以降は税額が上がり、税額控除は平準的になります。</p>' + s + '</div>';
+  }
+
+  // ---- 結果レンダリング ----
+  function renderResults(input, r, unit) {
+    const money = (v, kind) => { const cls = v < 0 ? "neg" : (kind === "credit" && v > 0 ? "pos" : ""); return '<span class="num ' + cls + '">' + formatAmount(v, unit) + "</span>"; };
+    const fa = (v) => formatAmount(v, unit);
+    const j = r.judgment;
+    const w = j.recommended;
+    const winColor = w === "taxCredit" ? "green" : w === "lumpSum" ? "blue" : "slate";
+    const winLabel = w === "taxCredit" ? "税額控除が有利" : w === "lumpSum" ? "即時償却が有利" : "総額はほぼ互角";
+    const maxTax = Math.max(r.lumpSum.totalTax, r.taxCredit.totalTax, 1);
+    const lumpPct = Math.max((r.lumpSum.totalTax / maxTax) * 100, 2);
+    const creditPct = Math.max((r.taxCredit.totalTax / maxTax) * 100, 2);
+    const lumpDeficit = (r.lumpSum.yearly.length ? r.lumpSum.yearly[0].taxableIncome : 0) < 0;
+    const usageFull = r.taxCredit.taxCreditUsageRate >= 1;
+    const usagePct = Math.min(Math.max(r.taxCredit.taxCreditUsageRate, 0), 1) * 100;
+
+    const today = new Intl.DateTimeFormat("ja-JP", { year: "numeric", month: "long", day: "numeric" }).format(new Date());
+    const clientName = (document.getElementById("clientName").value || "").trim();
+    const methodName = input.depreciationMethod === "declining" ? "定率法（200%）" : "定額法";
+    const m1 = r.firstYearMonths;
+    const timingLabel = m1 >= 12 ? "期首取得（12ヶ月償却）" : (m1 === 1 ? "決算月取得（1ヶ月償却）" : m1 + "ヶ月償却");
+    const timingNote = m1 < 12
+      ? '<div class="warn break-avoid" style="background:var(--blue-bg);border-color:var(--blue-border);color:var(--blue-text)"><span aria-hidden>ℹ</span><span>設備の使用開始が期首でないため、通常償却（税額控除案）の1期目は' + m1 + 'ヶ月分の月割になります。即時償却は時期に関わらず全額償却できるため、特に決算月の取得では1期目の差が大きくなります。</span></div>'
+      : "";
+
+    // 前提条件（印刷のみ）
+    const cond = [
+      ["取得価額", fa(input.assetCost)],
+      ["耐用年数", input.usefulLife + "年"],
+      ["償却方法", methodName],
+      ["設備の使用開始時期", timingLabel],
+      ["年間 償却前利益（毎期）", fa(input.annualProfit)],
+      ["税額控除率", input.taxCreditRate + "％"],
+      ["法人税率", input.corporateTaxRate + "％"],
+      ["実効税率", input.effectiveTaxRate + "％"],
+      ["税額控除上限率", input.taxCreditCapRate + "％"],
+      ["税額控除繰越年数", input.taxCreditCarryForwardYears + "年"],
+      ["比較期間", r.horizonYears + "年"],
+    ];
+    const printReport =
+      '<div class="print-only break-avoid">' +
+        '<div class="preport-head"><div><h1>設備投資 税制選択シミュレーション</h1><div class="sub">一括償却（即時償却）と税額控除の比較結果</div></div>' +
+        '<div class="meta">' + (clientName ? '<div class="cn">' + esc(clientName) + "</div>" : "") + "<div>作成日：" + today + "</div></div></div>" +
+        '<div class="pcond"><h2>前提条件</h2><div class="pcond-grid">' +
+          cond.map(function (kv) { return '<div class="r"><span class="k">' + kv[0] + '</span><span class="tnum">' + kv[1] + "</span></div>"; }).join("") +
+        "</div></div></div>";
+
+    const warns = j.warningMessages.map((m) => '<div class="warn break-avoid"><span aria-hidden>⚠</span><span>' + esc(m) + "</span></div>").join("");
+
+    const diffHtml = w === "same" ? '<div class="diff">差額はほぼありません</div>'
+      : '<div class="diff">総額の差 <b class="tnum">' + fa(j.advantageAmount) + "</b></div>";
+    const bar = (name, color, amount, pct, isWin) =>
+      '<div class="bar-row break-avoid"><div class="bar-head"><span class="bar-label"><span class="dot ' + color + '"></span>' + name +
+      (isWin ? ' <span class="tag-win">✓ 有利</span>' : "") + '</span><span class="bar-amount tnum">' + fa(amount) + "</span></div>" +
+      '<div class="bar-track"><div class="bar-fill ' + color + '" style="width:' + pct + '%"></div></div></div>';
+    const hero =
+      '<div class="hero break-avoid ' + winColor + '">' +
+        '<div class="hero-top"><span class="badge ' + winColor + '">判定結果</span><span class="hero-sub">耐用年数' + r.usefulLife + '年・総額（全期間）の税負担で比較</span></div>' +
+        '<div class="hero-main"><div class="win-label ' + winColor + '">' + winLabel + "</div>" + diffHtml + "</div>" +
+        '<div class="bars">' +
+          bar("一括償却案（即時償却）", "blue", r.lumpSum.totalTax, lumpPct, w === "lumpSum") +
+          bar("税額控除案", "green", r.taxCredit.totalTax, creditPct, w === "taxCredit") +
+        "</div>" +
+        '<p class="cap">※ 償却の総額は両案とも取得価額で同じため、総額の差は「使えた税額控除額」です。</p>' +
+        '<div class="firstyear"><span class="muted">当期（1期目）の納税額＝資金繰りでは </span><b>' + WINTXT[j.firstYearAdvantage] + '</b><span class="muted"> が有利</span></div>' +
+      "</div>";
+
+    const planLump =
+      '<div class="plan break-avoid ' + (w === "lumpSum" ? "win-blue" : "") + '">' +
+        '<div class="plan-head"><div class="plan-name"><span class="dot blue"></span>一括償却案（即時償却）</div>' + (w === "lumpSum" ? '<span class="pill blue">総額で有利</span>' : "") + "</div>" +
+        '<dl><div class="line"><dt>総額税負担（耐用年数全体）</dt><dd class="big tnum">' + fa(r.lumpSum.totalTax) + "</dd></div>" +
+        '<div class="line"><dt>1期目税額</dt><dd class="mid tnum">' + fa(r.lumpSum.firstYearTax) + "</dd></div>" +
+        '<div class="line top-border"><dt>1期目の赤字リスク</dt><dd class="num ' + (lumpDeficit ? "neg" : "") + '">' + (lumpDeficit ? "あり" : "なし") + "</dd></div></dl></div>";
+    const planCredit =
+      '<div class="plan break-avoid ' + (w === "taxCredit" ? "win-green" : "") + '">' +
+        '<div class="plan-head"><div class="plan-name"><span class="dot green"></span>税額控除案</div>' + (w === "taxCredit" ? '<span class="pill green">総額で有利</span>' : "") + "</div>" +
+        '<dl><div class="line"><dt>総額税負担（耐用年数全体）</dt><dd class="big tnum">' + fa(r.taxCredit.totalTax) + "</dd></div>" +
+        '<div class="line"><dt>1期目税額</dt><dd class="mid tnum">' + fa(r.taxCredit.firstYearTax) + "</dd></div>" +
+        '<div class="line top-border"><dt>税額控除 使い切り率</dt><dd class="num ' + (usageFull ? "pos" : "") + '" style="' + (usageFull ? "" : "color:var(--amber-text)") + '">' + fmtPct(r.taxCredit.taxCreditUsageRate) + "</dd></div></dl></div>";
+    const plans = '<div class="plans">' + planLump + planCredit + "</div>";
+
+    const gauge =
+      '<div class="card break-avoid">' +
+        '<div class="gauge-head"><h4>税額控除の活用状況</h4><span class="gauge-rate" style="color:' + (usageFull ? "var(--green-text)" : "var(--amber-text)") + '">使い切り率 ' + fmtPct(r.taxCredit.taxCreditUsageRate) + "</span></div>" +
+        '<div class="prog-track"><div class="prog-fill ' + (usageFull ? "green" : "amber") + '" style="width:' + usagePct + '%"></div></div>' +
+        '<dl class="gauge-grid">' +
+          '<div><dt>控除候補額</dt><dd class="tnum" style="color:var(--slate-700)">' + fa(r.taxCredit.taxCreditCandidate) + "</dd></div>" +
+          '<div><dt>使用済</dt><dd class="tnum" style="color:var(--green-text)">' + fa(r.taxCredit.totalTaxCreditUsed) + "</dd></div>" +
+          '<div><dt>未使用</dt><dd class="tnum" style="color:' + (r.taxCredit.unusedTaxCredit > 0 ? "var(--amber-text)" : "var(--slate-700)") + '">' + fa(r.taxCredit.unusedTaxCredit) + "</dd></div>" +
+        "</dl></div>";
+
+    const chart = buildChart(r, unit);
+
+    // 年度別比較表（耐用年数の全期間）
+    const periods = r.lumpSum.yearly.map((ls, i) => ({ ls, tc: r.taxCredit.yearly[i] }));
+    const sum = (arr, f) => arr.reduce((s, x) => s + f(x), 0);
+    const totals = {
+      profit: sum(r.lumpSum.yearly, (x) => x.profitBeforeDepreciation),
+      lsTaxable: sum(r.lumpSum.yearly, (x) => x.taxableIncome),
+      lsTax: r.lumpSum.totalTax,
+      tcTaxable: sum(r.taxCredit.yearly, (x) => x.taxableIncome),
+      tcBefore: sum(r.taxCredit.yearly, (x) => x.taxBeforeCredit),
+      tcUsed: r.taxCredit.totalTaxCreditUsed,
+      tcAfter: r.taxCredit.totalTax,
+    };
+    const lsWin = totals.lsTax < totals.tcAfter;
+    const tcWin = totals.tcAfter < totals.lsTax;
+    const hasDeficit = periods.some(function (p) { return p.ls.taxableIncome < 0 || p.tc.taxableIncome < 0; });
+    const deficitNote = hasDeficit ? '<p class="table-note">※ 課税所得がマイナスの期（赤字）は欠損金として翌期以降に繰り越し相殺し、税額に反映しています。</p>' : "";
+    const rows = periods.map(function (p) {
+      const ls = p.ls, tc = p.tc;
+      return "<tr>" +
+        '<td class="col-period">' + ls.year + "期</td>" +
+        '<td class="bl">' + money(ls.profitBeforeDepreciation) + "</td>" +
+        '<td class="lump bl-blue">' + money(ls.taxableIncome) + "</td>" +
+        '<td class="lump">' + money(ls.taxAfterCredit) + "</td>" +
+        '<td class="credit bl-green">' + money(tc.taxableIncome) + "</td>" +
+        '<td class="credit">' + money(tc.taxBeforeCredit) + "</td>" +
+        '<td class="credit">' + money(tc.taxCreditUsed, "credit") + "</td>" +
+        '<td class="credit">' + money(tc.taxAfterCredit) + "</td></tr>";
+    }).join("");
+    const table =
+      '<div class="break-avoid">' +
+        '<h3 class="block-title" style="display:inline-block">年度別比較表（比較期間' + r.horizonYears + '年）</h3>' +
+        '<span class="legend"><span><span class="dot blue"></span>一括償却案</span><span><span class="dot green"></span>税額控除案</span></span>' +
+        deficitNote +
+        '<div class="table-scroll" style="margin-top:8px"><table class="cmp">' +
+          "<thead><tr>" +
+            '<th rowspan="2" class="head-plain col-period">期</th>' +
+            '<th rowspan="2" class="head-plain s" style="border-left:1px solid var(--slate-200)">償却前利益</th>' +
+            '<th colspan="2" class="g-lump">一括償却案</th>' +
+            '<th colspan="4" class="g-credit">税額控除案</th>' +
+          "</tr><tr>" +
+            '<th class="s s-lump">課税所得</th><th class="s s-lump2">税額</th>' +
+            '<th class="s s-credit">課税所得</th><th class="s s-credit2">控除前税額</th><th class="s s-credit2">控除使用額</th><th class="s s-credit2">控除後税額</th>' +
+          "</tr></thead><tbody>" + rows + "</tbody>" +
+          "<tfoot><tr>" +
+            '<td class="col-period">総額</td>' +
+            '<td class="bl">' + money(totals.profit) + "</td>" +
+            '<td class="bl-blue">' + money(totals.lsTaxable) + "</td>" +
+            '<td class="' + (lsWin ? "win-blue" : "") + '">' + money(totals.lsTax) + "</td>" +
+            '<td class="bl-green">' + money(totals.tcTaxable) + "</td>" +
+            "<td>" + money(totals.tcBefore) + "</td>" +
+            "<td>" + money(totals.tcUsed, "credit") + "</td>" +
+            '<td class="' + (tcWin ? "win-green" : "") + '">' + money(totals.tcAfter) + "</td>" +
+          "</tr></tfoot></table></div>" +
+        '<div class="mcards">' +
+          periods.map(function (p) {
+            const ls = p.ls, tc = p.tc;
+            return '<div class="mcard"><div class="mcard-head"><b>' + ls.year + '期</b><span>償却前利益 <b class="tnum" style="color:var(--slate-700)">' + fa(ls.profitBeforeDepreciation) + "</b></span></div>" +
+              '<div class="mbody">' +
+                '<div class="mblock lump"><div class="t"><span class="dot blue"></span>一括償却案</div>' +
+                  '<div class="line"><dt>課税所得</dt><dd>' + money(ls.taxableIncome) + "</dd></div>" +
+                  '<div class="line"><dt>税額</dt><dd>' + money(ls.taxAfterCredit) + "</dd></div></div>" +
+                '<div class="mblock credit"><div class="t"><span class="dot green"></span>税額控除案</div>' +
+                  '<div class="line"><dt>課税所得</dt><dd>' + money(tc.taxableIncome) + "</dd></div>" +
+                  '<div class="line"><dt>控除前税額</dt><dd>' + money(tc.taxBeforeCredit) + "</dd></div>" +
+                  '<div class="line"><dt>控除使用額</dt><dd>' + money(tc.taxCreditUsed, "credit") + "</dd></div>" +
+                  '<div class="line bt"><dt>控除後税額</dt><dd>' + money(tc.taxAfterCredit) + "</dd></div></div>" +
+              "</div></div>";
+          }).join("") +
+          '<div class="mtotal"><b>総額（比較期間' + r.horizonYears + '年）</b>' +
+            '<div class="line"><dt>一括償却案 税額</dt><dd>' + money(totals.lsTax) + "</dd></div>" +
+            '<div class="line"><dt>税額控除案 税額</dt><dd>' + money(totals.tcAfter) + "</dd></div>" +
+            '<div class="line"><dt>税額控除 使用額</dt><dd>' + money(totals.tcUsed, "credit") + "</dd></div>" +
+          "</div></div></div>";
+
+    const paras = j.comment.split("\n\n");
+    const cTitle = paras.shift() || "";
+    const comment = '<div class="comment break-avoid"><h3><span class="sec-bar"></span>判定コメント（顧問先説明用）</h3>' +
+      '<p class="c-title">' + esc(cTitle) + '</p><div class="c-body">' + paras.map((p) => "<p>" + esc(p) + "</p>").join("") + "</div></div>";
+
+    const disclaimer = '<p class="disclaimer">※ 本シミュレーションは概算です（償却方法は' + methodName + '、毎期一定の利益・欠損金の繰越控除などを前提）。実際の適用可否や税額は、税制改正・資本金区分・個別事情などにより異なります。最終判断は顧問税理士の確認のうえ行ってください。</p>';
+
+    return printReport + '<div class="stack">' + warns + timingNote + hero + plans + gauge + chart + table + comment + disclaimer + "</div>";
+  }
+
+  // ---- 更新処理 ----
+  const ECHO_IDS = ["assetCost", "annualProfit"];
+  function refreshEchoes() {
+    ECHO_IDS.forEach((id) => {
+      const el = document.getElementById(id), echo = document.getElementById("echo-" + id);
+      if (el && echo) { const v = el.value.trim(); echo.textContent = v === "" ? "" : formatAmount(parseFloat(v) || 0, currentUnit); }
+    });
+    const life = numVal("usefulLife"), cost = numVal("assetCost");
+    const method = document.getElementById("depMethod").value;
+    const hint = document.getElementById("hint-dep");
+    if (hint) {
+      if (life > 0) {
+        if (method === "declining") {
+          hint.textContent = "通常償却（200%定率法）：初年度 " + fmtYen(Math.round(cost * (2 / life))) + "（償却率 " + ((2 / life) * 100).toFixed(1) + "％）";
+        } else {
+          hint.textContent = "通常償却（定額法）：" + fmtYen(Math.round(cost / life)) + "／年";
+        }
+      } else hint.textContent = "耐用年数を入力してください";
+    }
+  }
+  function refreshPresets() {
+    const cur = document.getElementById("taxCreditRate").value.trim();
+    document.querySelectorAll(".presets button").forEach((b) => b.classList.toggle("active", b.dataset.target === "taxCreditRate" && b.dataset.val === cur));
+  }
+  function update() {
+    refreshEchoes();
+    refreshPresets();
+    const input = readInput();
+    document.getElementById("results").innerHTML = renderResults(input, runSimulation(input), currentUnit);
+  }
+  function setUnit(u) {
+    currentUnit = u;
+    document.getElementById("unitYen").classList.toggle("active", u === "yen");
+    document.getElementById("unitThousand").classList.toggle("active", u === "thousand");
+    update();
+  }
+  function resetAll() {
+    document.getElementById("clientName").value = DEFAULTS.clientName;
+    document.getElementById("assetCost").value = DEFAULTS.assetCost;
+    document.getElementById("usefulLife").value = DEFAULTS.usefulLife;
+    document.getElementById("depMethod").value = DEFAULTS.depMethod;
+    document.getElementById("firstYearMonths").value = DEFAULTS.firstYearMonths;
+    document.getElementById("annualProfit").value = DEFAULTS.annualProfit;
+    document.getElementById("taxCreditRate").value = DEFAULTS.taxCreditRate;
+    document.getElementById("corporateTaxRate").value = DEFAULTS.corporateTaxRate;
+    document.getElementById("effectiveTaxRate").value = DEFAULTS.effectiveTaxRate;
+    document.getElementById("taxCreditCapRate").value = DEFAULTS.taxCreditCapRate;
+    document.getElementById("carry").value = String(DEFAULTS.carry);
+    update();
+  }
+
+  // ---- 初期化 & イベント ----
+  document.querySelector("main").addEventListener("input", update);
+  document.querySelector("main").addEventListener("change", update);
+  document.querySelectorAll(".presets button").forEach((b) => b.addEventListener("click", () => { document.getElementById(b.dataset.target).value = b.dataset.val; update(); }));
+  document.getElementById("resetBtn").addEventListener("click", resetAll);
+  document.getElementById("printBtn").addEventListener("click", () => window.print());
+  document.getElementById("unitYen").addEventListener("click", () => setUnit("yen"));
+  document.getElementById("unitThousand").addEventListener("click", () => setUnit("thousand"));
+  update();
+</script>
+</body>
+</html>

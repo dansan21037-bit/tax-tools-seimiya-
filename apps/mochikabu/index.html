@@ -1,0 +1,3166 @@
+<!-- 自動生成: publish.js により元ファイルから生成。直接この生成物を編集しないこと。修正は元ファイル側で行いnode publish.jsを再実行する -->
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta name="robots" content="noindex,nofollow">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>持株会社スキーム 相続対策シミュレーター</title>
+<!-- 年度定数点検(2026-07-17): 相続税速算表・基礎控除(3,000万+600万×法定相続人数)・配偶者の税額軽減(1.6億円)・
+     株式含み益控除37%・譲渡所得税率20.315%はいずれも現行制度のまま(平成27年以降の相続税制で不変)で改正なし。
+     令和8年度の所得税改正(基礎控除等)に該当する累進課税ロジックは元々持たない。対応不要と判断。
+     次回点検時は本コメントの日付を更新すること。 -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;500;600&family=Noto+Sans+JP:wght@300;400;500;600&family=Cormorant+Garamond:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #faf6ef;
+    --bg-paper: #ffffff;
+    --bg-deep: #f4eddb;
+    --bg-subtle: #fbf6eb;
+    --bg-blush: #faf0ea;
+    --ink: #3a2f28;
+    --ink-soft: #6a5d52;
+    --ink-muted: #aa9d8e;
+    --line: #ebe0ca;
+    --line-soft: #f2e9d6;
+    --navy: #4a6585;
+    --navy-deep: #2f4565;
+    --navy-soft: #7590b0;
+    --gold: #c49a6c;
+    --gold-soft: #d9be99;
+    --sage: #7a9985;
+    --sage-soft: #a8c0b0;
+    --terracotta: #c07a5e;
+    --blush: #dba894;
+    --accent-a: #4a6585;
+    --accent-b: #c49a6c;
+    --accent-c: #7a9985;
+    --shadow-s: 0 1px 3px rgba(58, 47, 40, 0.04), 0 1px 2px rgba(58, 47, 40, 0.03);
+    --shadow-m: 0 2px 8px rgba(58, 47, 40, 0.05), 0 1px 3px rgba(58, 47, 40, 0.03);
+    --shadow-l: 0 4px 16px rgba(58, 47, 40, 0.07), 0 2px 6px rgba(58, 47, 40, 0.04);
+    --radius: 16px;
+    --radius-m: 12px;
+    --radius-s: 8px;
+    --radius-pill: 999px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    font-family: 'Noto Sans JP', sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    font-size: 14px;
+    line-height: 1.7;
+    letter-spacing: 0.02em;
+    font-weight: 400;
+  }
+  body {
+    background:
+      radial-gradient(ellipse 800px 600px at 10% 0%, rgba(196, 154, 108, 0.06), transparent 60%),
+      radial-gradient(ellipse 700px 500px at 90% 100%, rgba(74, 101, 133, 0.05), transparent 60%),
+      radial-gradient(ellipse 400px 300px at 50% 50%, rgba(219, 168, 148, 0.03), transparent 70%),
+      var(--bg);
+    min-height: 100vh;
+  }
+  .serif { font-family: 'Noto Serif JP', serif; }
+  .num { font-family: 'Noto Sans JP', sans-serif; font-variant-numeric: tabular-nums; font-feature-settings: 'tnum' 1; }
+
+  /* ===== Header ===== */
+  .site-header {
+    padding: 32px 40px 20px;
+    position: relative;
+  }
+  .header-inner {
+    max-width: 1360px;
+    margin: 0 auto;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 40px;
+  }
+  .brand-mark {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 11px;
+    letter-spacing: 0.35em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 10px;
+    font-style: italic;
+  }
+  .brand-title {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 26px;
+    font-weight: 500;
+    color: var(--navy-deep);
+    letter-spacing: 0.06em;
+    line-height: 1.3;
+  }
+  .brand-subtitle {
+    font-size: 11px;
+    color: var(--ink-muted);
+    margin-top: 6px;
+    letter-spacing: 0.15em;
+  }
+  .header-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .mode-toggle {
+    display: flex;
+    background: var(--bg-paper);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-pill);
+    padding: 3px;
+    box-shadow: var(--shadow-s);
+  }
+  .mode-toggle button {
+    background: transparent;
+    border: none;
+    padding: 7px 16px;
+    font-family: 'Noto Sans JP', sans-serif;
+    font-size: 12px;
+    color: var(--ink-soft);
+    cursor: pointer;
+    letter-spacing: 0.08em;
+    border-radius: var(--radius-pill);
+    transition: all 0.25s;
+  }
+  .mode-toggle button.active {
+    background: var(--navy);
+    color: white;
+    box-shadow: 0 2px 6px rgba(74, 101, 133, 0.25);
+  }
+  .btn-preset, .btn-primary {
+    background: var(--bg-paper);
+    border: 1px solid var(--line);
+    padding: 9px 18px;
+    font-family: 'Noto Sans JP', sans-serif;
+    font-size: 12px;
+    color: var(--ink-soft);
+    cursor: pointer;
+    letter-spacing: 0.08em;
+    border-radius: var(--radius-pill);
+    transition: all 0.2s;
+    box-shadow: var(--shadow-s);
+  }
+  .btn-preset:hover { background: var(--bg-blush); border-color: var(--gold-soft); color: var(--ink); }
+  .btn-primary {
+    background: var(--navy);
+    color: white;
+    border-color: var(--navy);
+  }
+  .btn-primary:hover { background: var(--navy-deep); transform: translateY(-1px); box-shadow: var(--shadow-m); }
+  .save-indicator {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    font-family: 'Noto Sans JP', sans-serif;
+    font-size: 11px;
+    color: var(--ink-muted);
+    letter-spacing: 0.08em;
+  }
+  .save-indicator #saveStatus {
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    color: var(--sage);
+    transition: opacity 0.3s;
+  }
+  .save-indicator #saveStatus.saving { color: var(--gold); }
+
+  /* ===== Scenario Bar ===== */
+  .scenario-bar {
+    max-width: 1360px;
+    margin: 0 auto;
+    padding: 0 40px;
+  }
+  .scenario-inner {
+    background: var(--bg-paper);
+    border-radius: var(--radius);
+    padding: 4px;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    box-shadow: var(--shadow-s);
+    border: 1px solid var(--line-soft);
+  }
+  .scenario-label {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 10px;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+    margin: 0 20px 0 16px;
+    padding: 12px 0;
+    font-style: italic;
+  }
+  .scenario-tab {
+    background: transparent;
+    border: none;
+    padding: 11px 18px;
+    font-family: 'Noto Sans JP', sans-serif;
+    font-size: 13px;
+    color: var(--ink-soft);
+    cursor: pointer;
+    letter-spacing: 0.06em;
+    transition: all 0.25s;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    border-radius: var(--radius-m);
+    font-weight: 400;
+  }
+  .scenario-tab .dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    display: inline-block;
+    transition: transform 0.2s;
+  }
+  .scenario-tab[data-scenario="A"] .dot { background: var(--accent-a); }
+  .scenario-tab[data-scenario="B"] .dot { background: var(--accent-b); }
+  .scenario-tab[data-scenario="C"] .dot { background: var(--accent-c); }
+  .scenario-tab[data-scenario="compare"] .dot {
+    background: linear-gradient(135deg, var(--accent-a), var(--accent-b), var(--accent-c));
+  }
+  .scenario-tab:hover { background: var(--bg-subtle); color: var(--ink); }
+  .scenario-tab:hover .dot { transform: scale(1.3); }
+  .scenario-tab.active {
+    background: var(--bg-deep);
+    color: var(--navy-deep);
+    font-weight: 500;
+  }
+  .scenario-name-input {
+    margin-left: auto;
+    background: transparent;
+    border: none;
+    border-bottom: 1px dashed var(--line);
+    padding: 6px 12px;
+    font-family: 'Noto Serif JP', serif;
+    font-size: 13px;
+    color: var(--navy-deep);
+    text-align: right;
+    width: 280px;
+    font-style: italic;
+  }
+  .scenario-name-input:focus { outline: none; border-bottom-color: var(--gold); }
+
+  /* ===== Main Tabs ===== */
+  .main-tabs {
+    max-width: 1360px;
+    margin: 28px auto 0;
+    padding: 0 40px;
+    display: flex;
+    gap: 8px;
+  }
+  .main-tab {
+    background: transparent;
+    border: none;
+    padding: 10px 24px;
+    font-family: 'Noto Serif JP', serif;
+    font-size: 14px;
+    color: var(--ink-muted);
+    cursor: pointer;
+    letter-spacing: 0.1em;
+    transition: all 0.25s;
+    border-radius: var(--radius-pill);
+    font-weight: 500;
+  }
+  .main-tab:hover { color: var(--ink-soft); background: var(--bg-subtle); }
+  .main-tab.active {
+    color: var(--bg-paper);
+    background: var(--navy);
+    box-shadow: 0 2px 8px rgba(74, 101, 133, 0.25);
+  }
+  .main-tab .tab-num {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 12px;
+    margin-right: 6px;
+    letter-spacing: 0.05em;
+    opacity: 0.8;
+    font-style: italic;
+  }
+
+  /* ===== Content area ===== */
+  .content {
+    max-width: 1360px;
+    margin: 0 auto;
+    padding: 32px 40px 40px;
+  }
+
+  /* ===== Help marks ===== */
+  .help {
+    display: inline-flex;
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    background: var(--gold-soft);
+    color: white;
+    font-size: 10px;
+    justify-content: center;
+    align-items: center;
+    margin-left: 5px;
+    cursor: help;
+    font-weight: 600;
+    font-family: 'Cormorant Garamond', serif;
+    position: relative;
+    transition: all 0.2s;
+    line-height: 1;
+    vertical-align: middle;
+    flex-shrink: 0;
+  }
+  .help:hover {
+    background: var(--gold);
+    transform: scale(1.15);
+  }
+  .help::before { content: '?'; }
+  .help::after {
+    content: attr(data-tip);
+    position: absolute;
+    bottom: calc(100% + 10px);
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--navy-deep);
+    color: white;
+    padding: 12px 14px;
+    border-radius: var(--radius-s);
+    font-size: 11px;
+    width: 260px;
+    white-space: normal;
+    line-height: 1.6;
+    font-weight: 400;
+    font-family: 'Noto Sans JP', sans-serif;
+    letter-spacing: 0.02em;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s, transform 0.25s;
+    z-index: 100;
+    text-align: left;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.15);
+  }
+  .help:hover::after { opacity: 1; transform: translateX(-50%) translateY(-2px); }
+  .help.right::after { left: auto; right: 0; transform: none; }
+  .help.right:hover::after { transform: translateY(-2px); }
+
+  /* ===== Input panels ===== */
+  .input-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 24px;
+  }
+  .panel {
+    background: var(--bg-paper);
+    border-radius: var(--radius);
+    padding: 28px 32px;
+    position: relative;
+    box-shadow: var(--shadow-s);
+    border: 1px solid var(--line-soft);
+    transition: box-shadow 0.25s;
+  }
+  .panel:hover { box-shadow: var(--shadow-m); }
+  .panel-number {
+    position: absolute;
+    top: 20px;
+    right: 28px;
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 44px;
+    color: var(--line);
+    line-height: 1;
+    font-style: italic;
+    font-weight: 500;
+  }
+  .panel-header {
+    padding-bottom: 14px;
+    margin-bottom: 20px;
+    border-bottom: 1px dashed var(--line);
+  }
+  .panel-category {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 10px;
+    letter-spacing: 0.35em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 4px;
+    font-style: italic;
+  }
+  .panel-title {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 17px;
+    font-weight: 500;
+    color: var(--navy-deep);
+    letter-spacing: 0.05em;
+    display: flex;
+    align-items: center;
+  }
+  .panel-note {
+    font-size: 11px;
+    color: var(--ink-muted);
+    margin-top: 6px;
+    line-height: 1.5;
+  }
+  .panel.wide { grid-column: span 2; }
+  .panel.soft { background: var(--bg-blush); border-color: rgba(219, 168, 148, 0.25); }
+  .panel.soft .panel-number { color: rgba(219, 168, 148, 0.4); }
+
+  .field-row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    padding: 9px 0;
+    border-bottom: 1px dotted var(--line-soft);
+    gap: 16px;
+  }
+  .field-row:last-child { border-bottom: none; }
+  .field-label {
+    font-size: 13px;
+    color: var(--ink-soft);
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 2px 6px;
+  }
+  .field-label .hint {
+    display: block;
+    font-size: 10px;
+    color: var(--ink-muted);
+    margin-top: 2px;
+    width: 100%;
+  }
+  .field-input-wrap { display: flex; align-items: center; gap: 6px; }
+  .field-input {
+    width: 110px;
+    padding: 7px 12px;
+    background: var(--bg-subtle);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-s);
+    font-family: 'Noto Sans JP', sans-serif;
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: 'tnum' 1;
+    font-size: 15px;
+    color: var(--navy-deep);
+    text-align: right;
+    font-weight: 500;
+    transition: all 0.2s;
+  }
+  .field-input:focus {
+    outline: none;
+    border-color: var(--gold);
+    background: var(--bg-paper);
+    box-shadow: 0 0 0 3px rgba(196, 154, 108, 0.1);
+  }
+  .field-unit {
+    font-size: 11px;
+    color: var(--ink-muted);
+    letter-spacing: 0.1em;
+    min-width: 26px;
+  }
+  .field-select {
+    padding: 7px 12px;
+    background: var(--bg-subtle);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-s);
+    font-family: 'Noto Sans JP', sans-serif;
+    font-size: 12px;
+    color: var(--navy-deep);
+    min-width: 150px;
+    cursor: pointer;
+  }
+  .field-select:focus { outline: none; border-color: var(--gold); }
+  .field-toggle {
+    display: flex;
+    gap: 3px;
+    background: var(--bg-subtle);
+    padding: 3px;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--line);
+  }
+  .field-toggle button {
+    background: transparent;
+    border: none;
+    padding: 5px 14px;
+    font-size: 11px;
+    color: var(--ink-soft);
+    cursor: pointer;
+    border-radius: var(--radius-pill);
+    transition: all 0.2s;
+  }
+  .field-toggle button.active {
+    background: var(--navy);
+    color: white;
+    box-shadow: 0 1px 3px rgba(74, 101, 133, 0.3);
+  }
+
+  .strict-only { display: none; }
+  body.mode-strict .strict-only { display: grid; }
+  body.mode-strict .strict-only.block { display: block; }
+  body.mode-strict .field-row.strict-only { display: grid; }
+
+  /* ===== Graph view ===== */
+  .graph-section { margin-bottom: 36px; }
+  .graph-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    margin-bottom: 18px;
+    padding-bottom: 10px;
+    border-bottom: 1px dashed var(--line);
+  }
+  .graph-title-group { display: flex; align-items: baseline; gap: 14px; }
+  .graph-number {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 13px;
+    color: var(--gold);
+    letter-spacing: 0.15em;
+    font-style: italic;
+  }
+  .graph-title {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 19px;
+    font-weight: 500;
+    color: var(--navy-deep);
+    letter-spacing: 0.04em;
+    display: flex;
+    align-items: center;
+  }
+  .graph-meta {
+    font-size: 11px;
+    color: var(--ink-muted);
+    letter-spacing: 0.08em;
+  }
+  .chart-wrap {
+    background: var(--bg-paper);
+    border-radius: var(--radius);
+    padding: 28px;
+    height: 380px;
+    position: relative;
+    box-shadow: var(--shadow-s);
+    border: 1px solid var(--line-soft);
+  }
+  .chart-wrap.small { height: 290px; }
+  .graph-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+
+  /* ===== KPI strip ===== */
+  .kpi-strip {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 32px;
+  }
+  .kpi-cell {
+    background: var(--bg-paper);
+    padding: 22px 24px;
+    border-radius: var(--radius);
+    position: relative;
+    box-shadow: var(--shadow-s);
+    border: 1px solid var(--line-soft);
+    transition: transform 0.25s, box-shadow 0.25s;
+    overflow: hidden;
+  }
+  .kpi-cell:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-m);
+  }
+  .kpi-cell::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 3px; height: 100%;
+    background: var(--gold-soft);
+  }
+  .kpi-cell.navy::before { background: var(--navy); }
+  .kpi-cell.sage::before { background: var(--sage); }
+  .kpi-cell.blush::before { background: var(--blush); }
+
+  .kpi-label {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 10px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+    margin-bottom: 4px;
+    font-style: italic;
+  }
+  .kpi-sublabel {
+    font-size: 11px;
+    color: var(--ink-soft);
+    margin-bottom: 10px;
+    line-height: 1.4;
+    min-height: 2.8em;
+  }
+  .kpi-value {
+    font-family: 'Noto Sans JP', sans-serif;
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: 'tnum' 1;
+    font-size: 26px;
+    font-weight: 600;
+    color: var(--navy-deep);
+    line-height: 1.1;
+    letter-spacing: -0.01em;
+  }
+  .kpi-value .unit {
+    font-size: 12px;
+    color: var(--ink-muted);
+    margin-left: 4px;
+    letter-spacing: 0.1em;
+    font-family: 'Noto Sans JP', sans-serif;
+  }
+  .kpi-delta {
+    font-size: 11px;
+    margin-top: 8px;
+    letter-spacing: 0.03em;
+  }
+  .kpi-delta.positive { color: var(--sage); }
+  .kpi-delta.negative { color: var(--terracotta); }
+
+  /* ===== Data tables ===== */
+  .data-section { margin-bottom: 40px; }
+  .data-table-wrap {
+    background: var(--bg-paper);
+    border-radius: var(--radius);
+    overflow: hidden;
+    box-shadow: var(--shadow-s);
+    border: 1px solid var(--line-soft);
+  }
+  .data-table-scroll { overflow-x: auto; }
+  table.data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+  }
+  .data-table thead {
+    background: var(--bg-deep);
+  }
+  .data-table thead th {
+    padding: 13px 14px;
+    font-family: 'Noto Serif JP', serif;
+    font-weight: 500;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-align: right;
+    color: var(--navy-deep);
+    white-space: nowrap;
+  }
+  .data-table thead th:first-child { text-align: left; padding-left: 24px; }
+  .data-table thead th:last-child { padding-right: 24px; }
+  .data-table tbody td {
+    padding: 11px 14px;
+    border-bottom: 1px solid var(--line-soft);
+    text-align: right;
+    font-family: 'Noto Sans JP', sans-serif;
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: 'tnum' 1;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--navy-deep);
+    white-space: nowrap;
+  }
+  .data-table tbody td:first-child {
+    text-align: left;
+    padding-left: 24px;
+    font-family: 'Noto Sans JP', sans-serif;
+    font-size: 12px;
+    color: var(--ink);
+    font-weight: 400;
+  }
+  .data-table tbody td:last-child { padding-right: 24px; }
+  .data-table tbody tr { transition: background 0.2s; }
+  .data-table tbody tr:hover { background: var(--bg-subtle); }
+  .data-table tbody tr.highlight {
+    background: rgba(196, 154, 108, 0.08);
+  }
+  .data-table tbody tr.highlight:hover {
+    background: rgba(196, 154, 108, 0.12);
+  }
+  .data-table .section-row td {
+    background: var(--bg-blush);
+    font-family: 'Noto Serif JP', serif;
+    font-weight: 500;
+    color: var(--navy-deep);
+    font-size: 12px;
+    text-align: left !important;
+    letter-spacing: 0.08em;
+    padding-top: 14px !important;
+    padding-bottom: 14px !important;
+  }
+  .data-table .diff-positive { color: var(--sage); font-weight: 600; }
+  .data-table .diff-negative { color: var(--terracotta); font-weight: 600; }
+
+  /* ===== Comparison view ===== */
+  .compare-header {
+    text-align: center;
+    margin-bottom: 32px;
+    padding: 32px;
+    background: var(--bg-paper);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-s);
+    border: 1px solid var(--line-soft);
+  }
+  .compare-title {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 22px;
+    color: var(--navy-deep);
+    letter-spacing: 0.1em;
+    margin-bottom: 8px;
+    font-weight: 500;
+  }
+  .compare-subtitle {
+    font-size: 11px;
+    color: var(--ink-muted);
+    letter-spacing: 0.25em;
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+  }
+  .compare-flourish {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 22px;
+    color: var(--gold);
+    margin: 10px 0;
+    letter-spacing: 0.3em;
+    font-style: italic;
+  }
+
+  /* ===== Summary banner (for key insights) ===== */
+  .insight-banner {
+    background: linear-gradient(135deg, var(--bg-paper) 0%, var(--bg-blush) 100%);
+    border-radius: var(--radius);
+    padding: 24px 32px;
+    margin-bottom: 32px;
+    box-shadow: var(--shadow-s);
+    border: 1px solid rgba(219, 168, 148, 0.3);
+    display: flex;
+    align-items: center;
+    gap: 24px;
+  }
+  .insight-icon {
+    flex-shrink: 0;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: var(--gold-soft);
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 24px;
+    font-style: italic;
+    font-weight: 600;
+  }
+  .insight-text {
+    font-size: 13px;
+    color: var(--ink);
+    line-height: 1.7;
+  }
+  .insight-text strong {
+    color: var(--navy-deep);
+    font-family: 'Noto Serif JP', serif;
+    font-weight: 600;
+    font-size: 15px;
+  }
+  .insight-text .highlight {
+    color: var(--terracotta);
+    font-family: 'Noto Sans JP', sans-serif;
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: 'tnum' 1;
+    font-size: 16px;
+    font-weight: 700;
+    margin: 0 4px;
+    letter-spacing: -0.01em;
+  }
+
+  /* ===== Guide (解説タブ) ===== */
+  .guide-wrap { max-width: 900px; margin: 0 auto; }
+  .guide-hero {
+    text-align: center;
+    padding: 48px 32px 40px;
+    background: var(--bg-paper);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-s);
+    border: 1px solid var(--line-soft);
+    margin-bottom: 40px;
+  }
+  .guide-flourish {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 22px;
+    color: var(--gold);
+    letter-spacing: 0.3em;
+    font-style: italic;
+    margin-bottom: 14px;
+  }
+  .guide-hero-title {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 26px;
+    font-weight: 500;
+    color: var(--navy-deep);
+    letter-spacing: 0.08em;
+    line-height: 1.5;
+    margin-bottom: 20px;
+  }
+  .guide-hero-lead {
+    font-size: 14px;
+    color: var(--ink-soft);
+    line-height: 1.9;
+    max-width: 680px;
+    margin: 0 auto;
+  }
+  .guide-section { margin-bottom: 48px; }
+  .guide-section-title {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 20px;
+    font-weight: 500;
+    color: var(--navy-deep);
+    letter-spacing: 0.05em;
+    margin-bottom: 6px;
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+  }
+  .guide-num {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 28px;
+    color: var(--gold);
+    font-style: italic;
+    letter-spacing: 0.05em;
+  }
+  .guide-section-sub {
+    font-size: 12px;
+    color: var(--ink-muted);
+    letter-spacing: 0.12em;
+    margin-bottom: 20px;
+    padding-bottom: 14px;
+    border-bottom: 1px dashed var(--line);
+  }
+
+  /* Mechanism Cards */
+  .guide-cards {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  .guide-card {
+    background: var(--bg-paper);
+    border-radius: var(--radius);
+    padding: 24px 28px;
+    box-shadow: var(--shadow-s);
+    border: 1px solid var(--line-soft);
+    display: grid;
+    grid-template-columns: 72px 1fr 200px;
+    gap: 24px;
+    align-items: center;
+  }
+  .guide-card.no-fig {
+    grid-template-columns: 72px 1fr;
+  }
+  .guide-card-icon {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--bg-blush), var(--bg-deep));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 28px;
+    color: var(--navy-deep);
+    font-style: italic;
+    font-weight: 600;
+    border: 1px solid rgba(196, 154, 108, 0.25);
+  }
+  .guide-card-body h4 {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--navy-deep);
+    margin-bottom: 8px;
+    letter-spacing: 0.04em;
+  }
+  .guide-card-body p {
+    font-size: 13px;
+    color: var(--ink-soft);
+    line-height: 1.8;
+  }
+  .guide-card-body p + p { margin-top: 8px; }
+  .guide-card-fig {
+    background: var(--bg-subtle);
+    border-radius: var(--radius-m);
+    padding: 14px 16px;
+    border: 1px solid var(--line-soft);
+  }
+  .guide-fig-label {
+    font-size: 10px;
+    color: var(--ink-muted);
+    letter-spacing: 0.15em;
+    margin-bottom: 6px;
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    text-transform: uppercase;
+  }
+  .guide-fig-value {
+    font-family: 'Noto Sans JP', sans-serif;
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: 'tnum' 1;
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--navy-deep);
+    line-height: 1.2;
+  }
+  .guide-fig-value .unit {
+    font-size: 11px;
+    color: var(--ink-muted);
+    margin-left: 3px;
+    font-weight: 400;
+  }
+  .guide-fig-delta {
+    font-size: 11px;
+    color: var(--sage);
+    margin-top: 4px;
+    font-weight: 500;
+  }
+  .guide-fig-delta.negative { color: var(--terracotta); }
+  .guide-fig-note {
+    font-size: 10px;
+    color: var(--ink-muted);
+    margin-top: 4px;
+    line-height: 1.5;
+  }
+
+  /* Before/After Story */
+  .guide-story {
+    background: var(--bg-paper);
+    border-radius: var(--radius);
+    padding: 28px 32px;
+    box-shadow: var(--shadow-s);
+    border: 1px solid var(--line-soft);
+  }
+  .guide-story-intro {
+    font-size: 13px;
+    color: var(--ink-soft);
+    line-height: 1.9;
+    margin-bottom: 24px;
+    padding-bottom: 20px;
+    border-bottom: 1px dashed var(--line);
+  }
+  .guide-ba-grid {
+    display: grid;
+    grid-template-columns: 1fr 44px 1fr;
+    gap: 20px;
+    align-items: center;
+    margin-bottom: 24px;
+  }
+  .guide-ba-col {
+    padding: 20px;
+    border-radius: var(--radius-m);
+    background: var(--bg-subtle);
+    border: 1px solid var(--line-soft);
+  }
+  .guide-ba-col.after {
+    background: linear-gradient(135deg, rgba(122, 153, 133, 0.08), rgba(122, 153, 133, 0.03));
+    border-color: rgba(122, 153, 133, 0.3);
+  }
+  .guide-ba-label {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 11px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+    font-style: italic;
+    margin-bottom: 12px;
+  }
+  .guide-ba-col.after .guide-ba-label { color: var(--sage); }
+  .guide-ba-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 8px 0;
+    border-bottom: 1px dotted var(--line-soft);
+    font-size: 12px;
+    color: var(--ink-soft);
+  }
+  .guide-ba-row:last-child { border-bottom: none; }
+  .guide-ba-row strong {
+    font-family: 'Noto Sans JP', sans-serif;
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: 'tnum' 1;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--navy-deep);
+  }
+  .guide-ba-row.total {
+    padding-top: 12px;
+    margin-top: 6px;
+    border-top: 1px solid var(--line);
+    border-bottom: none;
+    font-size: 13px;
+  }
+  .guide-ba-row.total strong {
+    font-size: 19px;
+    color: var(--navy-deep);
+  }
+  .guide-ba-col.after .guide-ba-row.total strong { color: var(--sage); }
+  .guide-ba-arrow {
+    text-align: center;
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 28px;
+    color: var(--gold);
+    font-style: italic;
+  }
+  .guide-story-conclusion {
+    background: var(--bg-blush);
+    border-radius: var(--radius-m);
+    padding: 18px 22px;
+    font-size: 14px;
+    color: var(--ink);
+    line-height: 1.9;
+    border-left: 3px solid var(--gold);
+  }
+  .guide-story-conclusion strong {
+    color: var(--terracotta);
+    font-family: 'Noto Sans JP', sans-serif;
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: 'tnum' 1;
+    font-weight: 700;
+    font-size: 16px;
+    margin: 0 2px;
+  }
+
+  /* Fit / Unfit comparison */
+  .guide-fit-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+  .guide-fit-col {
+    background: var(--bg-paper);
+    border-radius: var(--radius);
+    padding: 24px 26px;
+    box-shadow: var(--shadow-s);
+    border: 1px solid var(--line-soft);
+  }
+  .guide-fit-col.fit { border-top: 3px solid var(--sage); }
+  .guide-fit-col.unfit { border-top: 3px solid var(--terracotta); }
+  .guide-fit-title {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--navy-deep);
+    margin-bottom: 14px;
+    letter-spacing: 0.04em;
+  }
+  .guide-fit-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+  .guide-fit-list li {
+    padding: 8px 0 8px 24px;
+    font-size: 13px;
+    color: var(--ink-soft);
+    line-height: 1.7;
+    border-bottom: 1px dotted var(--line-soft);
+    position: relative;
+  }
+  .guide-fit-list li:last-child { border-bottom: none; }
+  .guide-fit-col.fit .guide-fit-list li::before {
+    content: '◆';
+    position: absolute;
+    left: 4px;
+    color: var(--sage);
+    font-size: 10px;
+    top: 11px;
+  }
+  .guide-fit-col.unfit .guide-fit-list li::before {
+    content: '◇';
+    position: absolute;
+    left: 4px;
+    color: var(--terracotta);
+    font-size: 10px;
+    top: 11px;
+  }
+
+  /* Caution */
+  .guide-caution {
+    background: var(--bg-paper);
+    border-radius: var(--radius);
+    padding: 24px 28px;
+    box-shadow: var(--shadow-s);
+    border: 1px solid var(--line-soft);
+  }
+  .guide-caution-row {
+    display: grid;
+    grid-template-columns: 1fr 140px;
+    gap: 20px;
+    padding: 14px 0;
+    border-bottom: 1px dotted var(--line-soft);
+    align-items: baseline;
+  }
+  .guide-caution-row:last-child { border-bottom: none; }
+  .guide-caution-label {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--navy-deep);
+    margin-bottom: 4px;
+  }
+  .guide-caution-desc {
+    font-size: 12px;
+    color: var(--ink-soft);
+    line-height: 1.7;
+  }
+  .guide-caution-cost {
+    text-align: right;
+    font-family: 'Noto Sans JP', sans-serif;
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: 'tnum' 1;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--terracotta);
+  }
+  .guide-caution-cost small {
+    display: block;
+    font-size: 10px;
+    color: var(--ink-muted);
+    font-weight: 400;
+    margin-top: 2px;
+  }
+
+  /* Q&A */
+  .guide-qa-item {
+    background: var(--bg-paper);
+    border-radius: var(--radius);
+    padding: 20px 26px;
+    box-shadow: var(--shadow-s);
+    border: 1px solid var(--line-soft);
+    margin-bottom: 12px;
+  }
+  .guide-qa-q {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--navy-deep);
+    margin-bottom: 10px;
+    padding-left: 28px;
+    position: relative;
+    line-height: 1.6;
+  }
+  .guide-qa-q::before {
+    content: 'Q.';
+    position: absolute;
+    left: 0;
+    top: 0;
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    color: var(--gold);
+    font-size: 18px;
+    font-weight: 600;
+  }
+  .guide-qa-a {
+    font-size: 13px;
+    color: var(--ink-soft);
+    line-height: 1.9;
+    padding-left: 28px;
+    position: relative;
+  }
+  .guide-qa-a::before {
+    content: 'A.';
+    position: absolute;
+    left: 0;
+    top: 0;
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    color: var(--navy);
+    font-size: 18px;
+    font-weight: 600;
+  }
+
+  @media (max-width: 900px) {
+    .guide-card { grid-template-columns: 72px 1fr; }
+    .guide-card-fig { grid-column: 2; }
+    .guide-fit-grid { grid-template-columns: 1fr; }
+    .guide-ba-grid { grid-template-columns: 1fr; }
+    .guide-ba-arrow { transform: rotate(90deg); }
+  }
+
+  /* ===== Footer ===== */
+  .site-footer {
+    margin-top: 60px;
+    padding: 24px 40px;
+    font-size: 11px;
+    color: var(--ink-muted);
+    letter-spacing: 0.08em;
+    border-top: 1px dashed var(--line);
+  }
+  .footer-inner {
+    max-width: 1360px;
+    margin: 0 auto;
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  /* ===== Utility ===== */
+  .hidden { display: none !important; }
+
+  /* ===== Print ===== */
+  @media print {
+    .site-header { border: none; }
+    .header-actions, .scenario-bar, .main-tabs, .site-footer { display: none !important; }
+    .content { padding: 20px; max-width: none; }
+    .panel, .chart-wrap, .data-table-wrap, .kpi-cell { break-inside: avoid; box-shadow: none; border: 1px solid #ddd; }
+    body { background: white; }
+    .help { display: none; }
+    .guide-hero, .guide-card, .guide-story, .guide-fit-col, .guide-caution, .guide-qa-item { break-inside: avoid; box-shadow: none; border: 1px solid #ddd; }
+    .guide-section { break-before: auto; }
+    .guide-section-title { break-after: avoid; }
+  }
+
+  /* ===== Responsive ===== */
+  @media (max-width: 1100px) {
+    .input-grid, .graph-grid { grid-template-columns: 1fr; }
+    .kpi-strip { grid-template-columns: repeat(2, 1fr); }
+    .header-inner { flex-direction: column; align-items: flex-start; gap: 20px; }
+    .panel.wide { grid-column: span 1; }
+    .scenario-inner { flex-wrap: wrap; }
+    .scenario-name-input { width: 100%; margin-top: 8px; }
+  }
+</style>
+</head>
+<body class="mode-simple">
+
+<!-- Header -->
+<header class="site-header">
+  <div class="header-inner">
+    <div>
+      <div class="brand-mark">— Estate Planning Simulator —</div>
+      <h1 class="brand-title">持株会社スキーム 相続対策シミュレーター</h1>
+      <div class="brand-subtitle">小規模事業者のための事業承継・節税効果分析</div>
+    </div>
+    <div class="header-actions">
+      <div class="mode-toggle" id="modeToggle">
+        <button data-mode="simple" class="active">簡易モード</button>
+        <button data-mode="strict">厳密モード</button>
+      </div>
+      <button class="btn-preset" onclick="loadPreset()">テンプレート</button>
+      <button class="btn-preset" onclick="resetState()" title="保存済みデータを消去し初期状態に戻す">リセット</button>
+      <span class="save-indicator" id="saveIndicator" title="入力内容は自動的にブラウザに保存されます">自動保存 <span id="saveStatus">—</span></span>
+      <button class="btn-primary" onclick="window.print()">印刷 / PDF</button>
+    </div>
+  </div>
+</header>
+
+<!-- Scenario Bar -->
+<div class="scenario-bar">
+  <div class="scenario-inner">
+    <span class="scenario-label">Scenario</span>
+    <button class="scenario-tab active" data-scenario="A"><span class="dot"></span><span>シナリオA</span></button>
+    <button class="scenario-tab" data-scenario="B"><span class="dot"></span><span>シナリオB</span></button>
+    <button class="scenario-tab" data-scenario="C"><span class="dot"></span><span>シナリオC</span></button>
+    <button class="scenario-tab" data-scenario="compare"><span class="dot"></span><span>3シナリオ比較</span></button>
+    <input type="text" class="scenario-name-input" id="scenarioName" placeholder="シナリオ名を入力">
+  </div>
+</div>
+
+<!-- Main Tabs -->
+<nav class="main-tabs">
+  <button class="main-tab active" data-tab="input"><span class="tab-num">i.</span>入力</button>
+  <button class="main-tab" data-tab="graph"><span class="tab-num">ii.</span>グラフ</button>
+  <button class="main-tab" data-tab="detail"><span class="tab-num">iii.</span>詳細数値</button>
+  <button class="main-tab" data-tab="guide"><span class="tab-num">iv.</span>解説</button>
+</nav>
+
+<!-- Content -->
+<main class="content">
+
+  <!-- ============================================== -->
+  <!-- TAB: INPUT                                     -->
+  <!-- ============================================== -->
+  <section id="tab-input">
+    <div class="input-grid">
+
+      <!-- Panel 1: 子会社(事業会社) -->
+      <div class="panel">
+        <div class="panel-number">01</div>
+        <div class="panel-header">
+          <div class="panel-category">SUBSIDIARY</div>
+          <h2 class="panel-title">子会社(事業会社)の現状</h2>
+          <div class="panel-note">評価対象となる事業会社の財務情報</div>
+        </div>
+        <div class="field-row">
+          <div class="field-label">純資産(相続税評価額)<span class="help" data-tip="相続税評価における純資産額。土地や有価証券などの含み益を時価で反映させたものです。帳簿上の純資産よりも大きくなることが一般的です。"></span></div>
+          <div class="field-input-wrap"><input type="number" class="field-input" data-path="subsidiary.netAssets" value="5000"><span class="field-unit">万円</span></div>
+        </div>
+        <div class="field-row">
+          <div class="field-label">帳簿純資産<span class="help" data-tip="法人税申告書の別表五(一)に記載される、会計帳簿上の純資産額です。資本金と利益剰余金の合計に相当します。"></span></div>
+          <div class="field-input-wrap"><input type="number" class="field-input" data-path="subsidiary.bookValue" value="3500"><span class="field-unit">万円</span></div>
+        </div>
+        <div class="field-row">
+          <div class="field-label">年間利益(税引後)<span class="help" data-tip="法人税等を支払った後の最終利益です。この利益の一部が配当され、残りが内部留保として株価上昇の要因になります。"></span></div>
+          <div class="field-input-wrap"><input type="number" class="field-input" data-path="subsidiary.annualProfit" value="800"><span class="field-unit">万円</span></div>
+        </div>
+        <div class="field-row">
+          <div class="field-label">年間配当金</div>
+          <div class="field-input-wrap"><input type="number" class="field-input" data-path="subsidiary.annualDividend" value="100"><span class="field-unit">万円</span></div>
+        </div>
+        <div class="field-row">
+          <div class="field-label">発行済株式数<span class="help" data-tip="会社が発行している株式の総数です。1株あたりの株価計算の分母になります。"></span></div>
+          <div class="field-input-wrap"><input type="number" class="field-input" data-path="subsidiary.totalShares" value="200"><span class="field-unit">株</span></div>
+        </div>
+        <div class="field-row">
+          <div class="field-label">被相続人の保有株式数</div>
+          <div class="field-input-wrap"><input type="number" class="field-input" data-path="subsidiary.heldShares" value="200"><span class="field-unit">株</span></div>
+        </div>
+      </div>
+
+      <!-- Panel 2: 将来予測 -->
+      <div class="panel">
+        <div class="panel-number">02</div>
+        <div class="panel-header">
+          <div class="panel-category">PROJECTION</div>
+          <h2 class="panel-title">将来予測パラメータ</h2>
+          <div class="panel-note">事業成長と相続発生時期の前提条件</div>
+        </div>
+        <div class="field-row">
+          <div class="field-label">年間利益成長率<span class="help" data-tip="今後の利益・配当の年間成長率です。安定した事業なら 2〜3%、成長事業なら 5〜10% を目安に設定します。"></span></div>
+          <div class="field-input-wrap"><input type="number" class="field-input" data-path="subsidiary.growthRate" value="3" step="0.5"><span class="field-unit">%</span></div>
+        </div>
+        <div class="field-row">
+          <div class="field-label">内部留保率<span class="help" data-tip="税引後利益のうち、配当せずに社内に留める割合です。内部留保が増えると純資産が増え、株価上昇の要因になります。"></span></div>
+          <div class="field-input-wrap"><input type="number" class="field-input" data-path="subsidiary.retentionRate" value="85" step="5"><span class="field-unit">%</span></div>
+        </div>
+        <div class="field-row">
+          <div class="field-label">シミュレーション期間</div>
+          <div class="field-input-wrap"><input type="number" class="field-input" data-path="simulation.years" value="20" step="1"><span class="field-unit">年</span></div>
+        </div>
+        <div class="field-row">
+          <div class="field-label">相続発生想定年<span class="help" data-tip="何年後に相続が発生すると仮定してシミュレーションするかを指定します。この時点での株価と税額が比較のメインポイントになります。"></span></div>
+          <div class="field-input-wrap"><input type="number" class="field-input" data-path="simulation.inheritanceYear" value="15" step="1"><span class="field-unit">年後</span></div>
+        </div>
+        <div class="field-row strict-only">
+          <div class="field-label">会社規模区分<span class="help" data-tip="財産評価基本通達に定める会社規模の区分です。従業員数・総資産・売上高により判定され、評価方式や斟酌率に影響します。小規模事業者は通常「小会社」または「中会社(小)」に該当します。"></span></div>
+          <select class="field-select" data-path="subsidiary.companySize">
+            <option value="large">大会社</option>
+            <option value="medium_large">中会社(大)</option>
+            <option value="medium_medium">中会社(中)</option>
+            <option value="medium_small">中会社(小)</option>
+            <option value="small" selected>小会社</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Panel 3: 持株会社スキーム -->
+      <div class="panel">
+        <div class="panel-number">03</div>
+        <div class="panel-header">
+          <div class="panel-category">HOLDING COMPANY</div>
+          <h2 class="panel-title">持株会社スキーム</h2>
+          <div class="panel-note">持株会社の設立条件と株式取得の方法</div>
+        </div>
+        <div class="field-row">
+          <div class="field-label">持株会社を設立する<span class="help" data-tip="オーナーが所有する事業会社の株式を、新設する持株会社に保有させる仕組みです。株価上昇を持株会社段階で37%圧縮できるなどのメリットがあります。"></span></div>
+          <div class="field-toggle" data-path="holding.establish">
+            <button data-value="true">設立する</button>
+            <button data-value="false">設立しない</button>
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field-label">設立時期<span class="help" data-tip="現時点を0年として、いつ持株会社を設立するかを指定します。早期に設立するほど、その後の株価上昇を抑制する効果が大きくなります。"></span></div>
+          <div class="field-input-wrap"><input type="number" class="field-input" data-path="holding.establishYear" value="0" step="1"><span class="field-unit">年後</span></div>
+        </div>
+        <div class="field-row">
+          <div class="field-label">株式取得方式<span class="help" data-tip="オーナー個人から持株会社へ株式を移す方法です。「株式譲渡」が最もシンプルですが譲渡所得税が発生します。「株式交換」は税制適格なら課税繰延べ可能です。"></span></div>
+          <select class="field-select" data-path="holding.method">
+            <option value="transfer">株式譲渡(個人→持株会社)</option>
+            <option value="exchange">株式交換(税制適格)</option>
+            <option value="contribution">現物出資</option>
+          </select>
+        </div>
+        <div class="field-row">
+          <div class="field-label">持株会社 発行済株式数</div>
+          <div class="field-input-wrap"><input type="number" class="field-input" data-path="holding.totalShares" value="100"><span class="field-unit">株</span></div>
+        </div>
+        <div class="field-row">
+          <div class="field-label">株式の取得価額<span class="help" data-tip="オーナーが子会社株を取得した当初の金額(通常は資本金に近い額)です。譲渡所得税の計算で譲渡価額から差し引きます。"></span></div>
+          <div class="field-input-wrap"><input type="number" class="field-input" data-path="holding.acquisitionCost" value="500"><span class="field-unit">万円</span></div>
+        </div>
+        <div class="field-row strict-only">
+          <div class="field-label">株式等保有特定会社扱い<span class="help" data-tip="財産評価基本通達189に定める、総資産に占める株式等の割合が50%以上の会社です。原則として純資産価額方式で評価しますが、含み益37%控除は適用できます。"></span></div>
+          <div class="field-toggle" data-path="holding.isSpecifiedStock">
+            <button data-value="true">該当(原則)</button>
+            <button data-value="false">非該当</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Panel 4: 相続関連 -->
+      <div class="panel">
+        <div class="panel-number">04</div>
+        <div class="panel-header">
+          <div class="panel-category">INHERITANCE</div>
+          <h2 class="panel-title">相続関連情報</h2>
+          <div class="panel-note">相続税計算の前提となる相続人情報</div>
+        </div>
+        <div class="field-row">
+          <div class="field-label">被相続人の他の財産<span class="help" data-tip="自宅・預貯金・その他不動産など、事業会社の株式以外に相続される財産の合計です。"></span></div>
+          <div class="field-input-wrap"><input type="number" class="field-input" data-path="inheritance.otherAssets" value="3000"><span class="field-unit">万円</span></div>
+        </div>
+        <div class="field-row">
+          <div class="field-label">債務・葬式費用</div>
+          <div class="field-input-wrap"><input type="number" class="field-input" data-path="inheritance.liabilities" value="0"><span class="field-unit">万円</span></div>
+        </div>
+        <div class="field-row">
+          <div class="field-label">配偶者の有無</div>
+          <div class="field-toggle" data-path="inheritance.hasSpouse">
+            <button data-value="true">あり</button>
+            <button data-value="false">なし</button>
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field-label">子の人数</div>
+          <div class="field-input-wrap"><input type="number" class="field-input" data-path="inheritance.children" value="2"><span class="field-unit">人</span></div>
+        </div>
+        <div class="field-row">
+          <div class="field-label">配偶者の税額軽減を適用<span class="help" data-tip="配偶者が相続した財産のうち、法定相続分(通常1/2)か1億6千万円のどちらか多い方まで相続税が非課税になる制度です。"></span></div>
+          <div class="field-toggle" data-path="inheritance.spouseDeduction">
+            <button data-value="true">適用</button>
+            <button data-value="false">不適用</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Panel 5: 役員退職金(NEW) -->
+      <div class="panel soft">
+        <div class="panel-number">05</div>
+        <div class="panel-header">
+          <div class="panel-category">RETIREMENT BONUS</div>
+          <h2 class="panel-title">役員退職金</h2>
+          <div class="panel-note">退職金を支給することで株価を圧縮する効果</div>
+        </div>
+        <div class="field-row">
+          <div class="field-label">役員退職金を支給する<span class="help" data-tip="退職金の支給は法人税の損金となり会社の純資産を減らすため、株価を大幅に圧縮できます。持株会社設立の直前に支給すると、移動コストも抑えられます。"></span></div>
+          <div class="field-toggle" data-path="retirement.enabled">
+            <button data-value="true">支給する</button>
+            <button data-value="false">支給しない</button>
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field-label">退職金支給額<span class="help" data-tip="目安 : 最終報酬月額 × 在任年数 × 功績倍率(代表取締役は3倍程度)。税務上適正な範囲内で設定します。"></span></div>
+          <div class="field-input-wrap"><input type="number" class="field-input" data-path="retirement.amount" value="2000"><span class="field-unit">万円</span></div>
+        </div>
+        <div class="field-row">
+          <div class="field-label">支給年<span class="help" data-tip="何年後に退職金を支給するかを指定します。持株会社設立の直前に支給すると、子会社株式の評価額が下がり譲渡コストも抑えられます。"></span></div>
+          <div class="field-input-wrap"><input type="number" class="field-input" data-path="retirement.year" value="0" step="1"><span class="field-unit">年後</span></div>
+        </div>
+      </div>
+
+      <!-- Panel 6: 配当還流(NEW) -->
+      <div class="panel soft">
+        <div class="panel-number">06</div>
+        <div class="panel-header">
+          <div class="panel-category">DIVIDEND FLOW</div>
+          <h2 class="panel-title">配当還流による資金移転</h2>
+          <div class="panel-note">配当と役員報酬による生前の資金移転効果</div>
+        </div>
+        <div class="field-row">
+          <div class="field-label">配当還流スキーム適用<span class="help" data-tip="完全子会社から持株会社への配当は「受取配当等の益金不算入」で無税です。持株会社から後継者へ役員報酬や配当で還元することで、生前に資金を移転できます。"></span></div>
+          <div class="field-toggle" data-path="dividendFlow.enabled">
+            <button data-value="true">適用</button>
+            <button data-value="false">不適用</button>
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field-label">子→持株 年間配当<span class="help" data-tip="子会社から持株会社へ支払う年間配当金額です。100%子会社の場合、受取配当等の益金不算入により持株会社側で法人税はかかりません。"></span></div>
+          <div class="field-input-wrap"><input type="number" class="field-input" data-path="dividendFlow.annualToHolding" value="100"><span class="field-unit">万円</span></div>
+        </div>
+        <div class="field-row">
+          <div class="field-label">持株→個人 年間支払<span class="help" data-tip="持株会社から後継者などへの年間役員報酬・配当額です。個人側では給与所得または配当所得として課税されます。"></span></div>
+          <div class="field-input-wrap"><input type="number" class="field-input" data-path="dividendFlow.annualToIndividual" value="60"><span class="field-unit">万円</span></div>
+        </div>
+        <div class="field-row">
+          <div class="field-label">個人側実効税率<span class="help" data-tip="個人が受け取る役員報酬や配当にかかる所得税・住民税の合計税率(概算)です。年間所得額により変動します。"></span></div>
+          <div class="field-input-wrap"><input type="number" class="field-input" data-path="dividendFlow.personalTaxRate" value="20" step="1"><span class="field-unit">%</span></div>
+        </div>
+      </div>
+
+      <!-- Panel 7: 類似業種比準(厳密モードのみ) -->
+      <div class="panel wide strict-only">
+        <div class="panel-number">07</div>
+        <div class="panel-header">
+          <div class="panel-category">INDUSTRY COMPARISON — STRICT MODE</div>
+          <h2 class="panel-title">類似業種比準価額パラメータ<span class="help" data-tip="類似業種比準価額は、業種ごとの上場会社の平均株価・配当・利益・純資産と自社の数値を比較して評価する方法です。国税庁が業種ごとに毎月公表する数値を使用します。"></span></h2>
+          <div class="panel-note">国税庁公表の業種別数値を入力(事業年度ごとに最新値を参照)</div>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 24px;">
+          <div>
+            <div class="field-row">
+              <div class="field-label">類似業種の株価 A</div>
+              <div class="field-input-wrap"><input type="number" class="field-input" data-path="industry.A" value="300"><span class="field-unit">円</span></div>
+            </div>
+            <div class="field-row">
+              <div class="field-label">類似業種 1株当たり配当 B</div>
+              <div class="field-input-wrap"><input type="number" class="field-input" data-path="industry.B" value="4" step="0.1"><span class="field-unit">円</span></div>
+            </div>
+          </div>
+          <div>
+            <div class="field-row">
+              <div class="field-label">類似業種 1株当たり利益 C</div>
+              <div class="field-input-wrap"><input type="number" class="field-input" data-path="industry.C" value="30" step="0.5"><span class="field-unit">円</span></div>
+            </div>
+            <div class="field-row">
+              <div class="field-label">類似業種 1株当たり純資産 D</div>
+              <div class="field-input-wrap"><input type="number" class="field-input" data-path="industry.D" value="200"><span class="field-unit">円</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ============================================== -->
+  <!-- TAB: GRAPH                                     -->
+  <!-- ============================================== -->
+  <section id="tab-graph" class="hidden">
+
+    <div class="insight-banner" id="insightBanner"></div>
+
+    <div class="kpi-strip" id="kpiStrip"></div>
+
+    <div class="graph-section">
+      <div class="graph-header">
+        <div class="graph-title-group">
+          <span class="graph-number">Fig. 01</span>
+          <h3 class="graph-title">株式評価額の推移</h3>
+        </div>
+        <div class="graph-meta">単位 : 万円</div>
+      </div>
+      <div class="chart-wrap"><canvas id="chart1"></canvas></div>
+    </div>
+
+    <div class="graph-section">
+      <div class="graph-header">
+        <div class="graph-title-group">
+          <span class="graph-number">Fig. 02</span>
+          <h3 class="graph-title">相続税額の推移 と 年間節税効果</h3>
+        </div>
+        <div class="graph-meta">スキーム適用 vs 未適用の比較</div>
+      </div>
+      <div class="graph-grid">
+        <div class="chart-wrap small"><canvas id="chart2"></canvas></div>
+        <div class="chart-wrap small"><canvas id="chart3"></canvas></div>
+      </div>
+    </div>
+
+    <div class="graph-section">
+      <div class="graph-header">
+        <div class="graph-title-group">
+          <span class="graph-number">Fig. 03</span>
+          <h3 class="graph-title">評価額の内訳(相続想定時点)</h3>
+        </div>
+        <div class="graph-meta">評価計算プロセスの可視化</div>
+      </div>
+      <div class="chart-wrap small"><canvas id="chart4"></canvas></div>
+    </div>
+
+    <div class="graph-section">
+      <div class="graph-header">
+        <div class="graph-title-group">
+          <span class="graph-number">Fig. 04</span>
+          <h3 class="graph-title">配当還流による累積資金移転</h3>
+        </div>
+        <div class="graph-meta">生前に後継者へ移転される累積額</div>
+      </div>
+      <div class="chart-wrap small"><canvas id="chart5"></canvas></div>
+    </div>
+
+  </section>
+
+  <!-- ============================================== -->
+  <!-- TAB: DETAIL                                    -->
+  <!-- ============================================== -->
+  <section id="tab-detail" class="hidden">
+
+    <div class="data-section">
+      <div class="graph-header">
+        <div class="graph-title-group">
+          <span class="graph-number">Table A</span>
+          <h3 class="graph-title">年次推移表 — 株式評価額と税額</h3>
+        </div>
+        <div class="graph-meta">単位 : 万円</div>
+      </div>
+      <div class="data-table-wrap"><div class="data-table-scroll">
+        <table class="data-table" id="tableA"></table>
+      </div></div>
+    </div>
+
+    <div class="data-section">
+      <div class="graph-header">
+        <div class="graph-title-group">
+          <span class="graph-number">Table B</span>
+          <h3 class="graph-title">相続想定時点の詳細内訳</h3>
+        </div>
+        <div class="graph-meta">評価計算プロセスの内訳</div>
+      </div>
+      <div class="data-table-wrap"><div class="data-table-scroll">
+        <table class="data-table" id="tableB"></table>
+      </div></div>
+    </div>
+
+    <div class="data-section">
+      <div class="graph-header">
+        <div class="graph-title-group">
+          <span class="graph-number">Table C</span>
+          <h3 class="graph-title">相続税額と総合的なコスト・効果</h3>
+        </div>
+        <div class="graph-meta">スキーム設立コストを含む総合評価</div>
+      </div>
+      <div class="data-table-wrap"><div class="data-table-scroll">
+        <table class="data-table" id="tableC"></table>
+      </div></div>
+    </div>
+
+  </section>
+
+  <!-- ============================================== -->
+  <!-- TAB: GUIDE (解説)                              -->
+  <!-- ============================================== -->
+  <section id="tab-guide" class="hidden">
+    <div class="guide-wrap">
+
+      <!-- ① 導入 -->
+      <div class="guide-hero">
+        <div class="guide-flourish">— ✦ —</div>
+        <h2 class="guide-hero-title">なぜ、会社を1つ作るだけで<br>相続税が下がるのか?</h2>
+        <p class="guide-hero-lead">
+          持株会社(資産管理会社)スキームは、一見すると複雑に思えるかもしれません。<br>
+          しかし、その仕組みは「株の評価額を下げる3つの仕組み」と「資産を生前に動かす2つの仕組み」の、<br>
+          合計5つの節税の柱に整理することができます。
+        </p>
+      </div>
+
+      <!-- ② 5つの節税メカニズム -->
+      <div class="guide-section">
+        <h3 class="guide-section-title"><span class="guide-num">01</span>5つの節税メカニズム</h3>
+        <div class="guide-section-sub">御社の入力数値(シナリオA)をもとに試算しています</div>
+        <div class="guide-cards" id="guideCards"></div>
+      </div>
+
+      <!-- ③ Before/After -->
+      <div class="guide-section">
+        <h3 class="guide-section-title"><span class="guide-num">02</span>御社の数字で見る「スキーム導入前 / 導入後」</h3>
+        <div class="guide-section-sub">あるオーナー経営者が持株会社スキームを導入した場合の比較(シナリオAの数値ベース)</div>
+        <div id="guideStory"></div>
+      </div>
+
+      <!-- ④ 向き・不向き -->
+      <div class="guide-section">
+        <h3 class="guide-section-title"><span class="guide-num">03</span>向いている会社・慎重に検討すべき会社</h3>
+        <div class="guide-section-sub">どの会社にも有効な万能策ではありません。自社の状況に当てはめてご確認ください</div>
+        <div class="guide-fit-grid">
+          <div class="guide-fit-col fit">
+            <div class="guide-fit-title">向いている会社</div>
+            <ul class="guide-fit-list">
+              <li>純資産が厚く、含み益が大きい(帳簿と実態の差が大きい)</li>
+              <li>安定した利益を長年計上している成熟企業</li>
+              <li>後継者(子や親族、役員)がある程度固まっている</li>
+              <li>オーナーが比較的健康で、当面の相続発生まで年数に余裕がある</li>
+              <li>オーナーの個人資産のうち自社株の比率が高い</li>
+              <li>配当原資となる現預金を子会社に一定以上確保できる</li>
+            </ul>
+          </div>
+          <div class="guide-fit-col unfit">
+            <div class="guide-fit-title">慎重に検討すべき会社</div>
+            <ul class="guide-fit-list">
+              <li>含み益がほぼない、または赤字体質で株価が元々低い</li>
+              <li>資産のほとんどが株式・有価証券(株式等保有特定会社に該当)</li>
+              <li>設立後すぐに相続が発生する懸念がある(3年以内の評価特例に注意)</li>
+              <li>資金繰りに余裕がなく、設立コストの捻出が難しい</li>
+              <li>後継者の目処が立たず、将来的に会社売却を視野に入れている</li>
+              <li>事業の実権を手放したくない場合の設計が複雑化しやすい</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- ⑤ 注意点・コスト -->
+      <div class="guide-section">
+        <h3 class="guide-section-title"><span class="guide-num">04</span>見落としがちなコストと注意点</h3>
+        <div class="guide-section-sub">節税額だけではなく、導入時・運用中にかかる費用や制約もご確認ください</div>
+        <div class="guide-caution">
+          <div class="guide-caution-row">
+            <div>
+              <div class="guide-caution-label">設立費用(登録免許税・司法書士報酬等)</div>
+              <div class="guide-caution-desc">資本金の0.7%(最低15万円)の登録免許税に加え、司法書士報酬、定款認証料等。一度きりの費用です。</div>
+            </div>
+            <div class="guide-caution-cost">20〜40万円<small>目安(初期・一時)</small></div>
+          </div>
+          <div class="guide-caution-row">
+            <div>
+              <div class="guide-caution-label">毎年の税務申告・記帳コスト</div>
+              <div class="guide-caution-desc">持株会社も法人のため、毎年の法人税申告が必要です。顧問契約の範囲や内容により変動します。</div>
+            </div>
+            <div class="guide-caution-cost">年 10〜30万円<small>目安(継続)</small></div>
+          </div>
+          <div class="guide-caution-row">
+            <div>
+              <div class="guide-caution-label">株式等保有特定会社のリスク</div>
+              <div class="guide-caution-desc">総資産に占める株式等の割合が50%以上になると「株式等保有特定会社」と判定され、純資産価額方式(S1+S2)での厳しめ評価に切り替わり節税効果が薄れます。他資産とのバランス設計が重要です。</div>
+            </div>
+            <div class="guide-caution-cost">—<small>設計で回避可能</small></div>
+          </div>
+          <div class="guide-caution-row">
+            <div>
+              <div class="guide-caution-label">3年以内の取得資産の評価特例</div>
+              <div class="guide-caution-desc">持株会社が設立後3年以内に取得した資産は、相続税評価時に通常価額(時価)で評価されるため、短期では含み益控除の効果が得られません。</div>
+            </div>
+            <div class="guide-caution-cost">—<small>設立時期の検討</small></div>
+          </div>
+          <div class="guide-caution-row">
+            <div>
+              <div class="guide-caution-label">実行後は簡単には元に戻せない</div>
+              <div class="guide-caution-desc">一度株式を移転すると、元の個人所有に戻すには再度の譲渡・課税が発生します。ご家族の合意形成を含め、慎重な設計が必要です。</div>
+            </div>
+            <div class="guide-caution-cost">—<small>不可逆性</small></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ⑥ Q&A -->
+      <div class="guide-section">
+        <h3 class="guide-section-title"><span class="guide-num">05</span>よくあるご質問</h3>
+        <div class="guide-section-sub">オーナー経営者の方から頻繁にいただくご質問をまとめました</div>
+        <div class="guide-qa">
+          <div class="guide-qa-item">
+            <div class="guide-qa-q">いつ設立するのがベストなのでしょうか?</div>
+            <div class="guide-qa-a">早ければ早いほど効果が大きくなる傾向があります。理由は2つあります。1つは含み益の圧縮効果が年月をかけて積み上がるためで、もう1つは配当による生前の資産移転を長期間続けられるためです。一方で、設立後3年以内に相続が発生すると評価特例の制限を受けるため、「健康で気力があるうちに」が現実的な目安となります。</div>
+          </div>
+          <div class="guide-qa-item">
+            <div class="guide-qa-q">事業を子に継がせない予定でも有効ですか?</div>
+            <div class="guide-qa-a">有効なケースがあります。持株会社の株を配偶者や他の親族に承継させることで、事業本体の売却を選択肢に残しながら相続税対策を進められます。また、将来的なM&A(会社売却)を見据える場合でも、売却益を持株会社内に留保することで個人への即時課税を回避できるメリットがあります。</div>
+          </div>
+          <div class="guide-qa-item">
+            <div class="guide-qa-q">借入金が残っている状態でも実行できますか?</div>
+            <div class="guide-qa-a">可能です。個人保証付きの借入がある場合の保証引継ぎや、借入金を含む純資産評価の影響など、追加で検討すべき論点はありますが、一般的には借入の有無で可否が決まるものではありません。ただし、株式譲渡方式の場合はオーナー個人が一時的に譲渡対価を受け取るため、資金繰りの設計が重要になります。</div>
+          </div>
+          <div class="guide-qa-item">
+            <div class="guide-qa-q">税務調査で否認されるリスクはありませんか?</div>
+            <div class="guide-qa-a">持株会社スキーム自体は、財産評価基本通達に基づく正規の評価方法を前提としており、否認対象となるものではありません。ただし、「租税回避のみを目的とした不自然な取引」と判断されるような設計(例:相続直前の駆け込み設立、実態のない取引価額等)は否認リスクが高まります。事業上の合理性を伴う設計であることが重要です。</div>
+          </div>
+          <div class="guide-qa-item">
+            <div class="guide-qa-q">もう70代後半ですが、今から始めても間に合いますか?</div>
+            <div class="guide-qa-a">ご年齢自体が障害になることはありません。ただし、設立後3年以内の相続では評価特例の制限がかかるため、フル効果を得るには最低3年以上の期間を見込みたいところです。同時に、退職金支給による評価圧縮や配当による資産移転は即効性があるため、年齢が高い場合でも一定の効果は期待できます。健康状態や家族構成も踏まえて優先順位を決めていきましょう。</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ============================================== -->
+  <!-- COMPARISON VIEW                                -->
+  <!-- ============================================== -->
+  <section id="tab-compare" class="hidden">
+    <div class="compare-header">
+      <div class="compare-flourish">— ✦ —</div>
+      <h2 class="compare-title">3シナリオ比較分析</h2>
+      <div class="compare-subtitle">Comparative Analysis · A · B · C</div>
+    </div>
+
+    <div class="kpi-strip" id="compareKpi"></div>
+
+    <div class="graph-section">
+      <div class="graph-header">
+        <div class="graph-title-group">
+          <span class="graph-number">Fig. C-1</span>
+          <h3 class="graph-title">シナリオ別 株式評価額の推移</h3>
+        </div>
+        <div class="graph-meta">単位 : 万円</div>
+      </div>
+      <div class="chart-wrap"><canvas id="chartC1"></canvas></div>
+    </div>
+
+    <div class="graph-section">
+      <div class="graph-header">
+        <div class="graph-title-group">
+          <span class="graph-number">Fig. C-2</span>
+          <h3 class="graph-title">シナリオ別 相続税額の推移</h3>
+        </div>
+        <div class="graph-meta">単位 : 万円</div>
+      </div>
+      <div class="chart-wrap"><canvas id="chartC2"></canvas></div>
+    </div>
+
+    <div class="data-section">
+      <div class="graph-header">
+        <div class="graph-title-group">
+          <span class="graph-number">Table Comp</span>
+          <h3 class="graph-title">相続想定時点 シナリオ比較表</h3>
+        </div>
+      </div>
+      <div class="data-table-wrap"><div class="data-table-scroll">
+        <table class="data-table" id="tableCompare"></table>
+      </div></div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <div>※ 本シミュレーションは概算であり、実際の評価・税額を保証するものではありません。</div>
+    <div style="font-family: 'Cormorant Garamond', serif; font-style: italic;">Estate Planning Simulator · for professional advisory</div>
+  </div>
+</footer>
+
+<script>
+/* ========================================
+ *  STATE
+ * ======================================== */
+const defaultScenario = () => ({
+  name: '',
+  subsidiary: {
+    netAssets: 5000,
+    bookValue: 3500,
+    annualProfit: 800,
+    annualDividend: 100,
+    totalShares: 200,
+    heldShares: 200,
+    growthRate: 3,
+    retentionRate: 85,
+    companySize: 'small',
+  },
+  industry: { A: 300, B: 4, C: 30, D: 200 },
+  holding: {
+    establish: true,
+    establishYear: 0,
+    method: 'transfer',
+    totalShares: 100,
+    otherAssets: 0,
+    isSpecifiedStock: true,
+    acquisitionCost: 500,
+  },
+  inheritance: {
+    otherAssets: 3000,
+    liabilities: 0,
+    hasSpouse: true,
+    children: 2,
+    spouseDeduction: true,
+  },
+  retirement: {
+    enabled: false,
+    amount: 2000,
+    year: 0,
+  },
+  dividendFlow: {
+    enabled: true,
+    annualToHolding: 100,
+    annualToIndividual: 60,
+    personalTaxRate: 20,
+  },
+  simulation: {
+    years: 20,
+    inheritanceYear: 15,
+  }
+});
+
+const state = {
+  mode: 'simple',
+  activeScenario: 'A',
+  activeTab: 'input',
+  scenarios: {
+    A: { ...defaultScenario(), name: 'シナリオA(現状維持・スキームなし)' },
+    B: { ...defaultScenario(), name: 'シナリオB(持株会社+退職金)' },
+    C: { ...defaultScenario(), name: 'シナリオC(5年後に設立)' },
+  },
+};
+state.scenarios.A.holding.establish = false;
+state.scenarios.A.dividendFlow.enabled = false;
+state.scenarios.B.retirement.enabled = true;
+state.scenarios.B.retirement.year = 0;
+state.scenarios.C.holding.establishYear = 5;
+state.scenarios.C.retirement.enabled = false;
+
+let charts = {};
+
+/* ========================================
+ *  HELPERS
+ * ======================================== */
+function getByPath(obj, path) {
+  return path.split('.').reduce((o, k) => o?.[k], obj);
+}
+function setByPath(obj, path, value) {
+  const keys = path.split('.');
+  const last = keys.pop();
+  const target = keys.reduce((o, k) => (o[k] = o[k] || {}), obj);
+  target[last] = value;
+}
+function fmt(n, digits = 0) {
+  if (n === null || n === undefined || isNaN(n)) return '—';
+  return Number(n).toLocaleString('ja-JP', {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  });
+}
+
+/* ========================================
+ *  CALCULATION ENGINE
+ * ======================================== */
+
+/**
+ * 指定年次時点での累積内部留保額
+ * 退職金支給で調整
+ */
+function cumulativeRetainedAt(sc, year) {
+  const s = sc.subsidiary;
+  const g = 1 + s.growthRate / 100;
+  let cumulative = 0;
+  let yearProfit = 0;
+  let yearDividend = 0;
+  for (let y = 0; y < year; y++) {
+    let profitY = s.annualProfit * Math.pow(g, y);
+    const dividendY = s.annualDividend * Math.pow(g, y);
+    // 退職金支給年の利益減少
+    if (sc.retirement.enabled && y === sc.retirement.year) {
+      profitY = Math.max(0, profitY - sc.retirement.amount);
+    }
+    cumulative += profitY * (s.retentionRate / 100);
+    if (y === year - 1) {
+      yearProfit = profitY;
+      yearDividend = dividendY;
+    }
+  }
+  // year=0 の場合のための初期値
+  if (year === 0) {
+    yearProfit = s.annualProfit;
+    yearDividend = s.annualDividend;
+  } else if (year === 1) {
+    yearProfit = s.annualProfit * Math.pow(g, 0);
+    if (sc.retirement.enabled && sc.retirement.year === 0) {
+      yearProfit = Math.max(0, yearProfit - sc.retirement.amount);
+    }
+    yearDividend = s.annualDividend * Math.pow(g, 0);
+  }
+  return { cumulative, yearProfit, yearDividend };
+}
+
+/**
+ * 子会社の指定年次における評価額
+ */
+function calcSubsidiary(sc, year) {
+  const s = sc.subsidiary;
+  const { cumulative, yearProfit, yearDividend } = cumulativeRetainedAt(sc, year);
+
+  // 退職金支給 : その年以降、純資産が退職金分減る
+  const retirementImpact = (sc.retirement.enabled && year > sc.retirement.year) ? sc.retirement.amount :
+                           (sc.retirement.enabled && year === sc.retirement.year) ? sc.retirement.amount : 0;
+
+  // 配当還流 : 子会社からの配当は社外流出、純資産が減る
+  let dividendOutflow = 0;
+  if (sc.dividendFlow.enabled && sc.holding.establish) {
+    const establishYear = sc.holding.establishYear;
+    if (year > establishYear) {
+      // 設立後、子→持株への配当が毎年発生。これは社外流出と同じで純資産減
+      dividendOutflow = sc.dividendFlow.annualToHolding * (year - establishYear);
+    }
+  }
+
+  const currentNetAssets = s.netAssets + cumulative - retirementImpact - dividendOutflow;
+  const currentBookValue = s.bookValue + cumulative - retirementImpact - dividendOutflow;
+
+  let stockPriceYen, methodLabel, details;
+
+  if (state.mode === 'simple') {
+    const unrealizedGain = Math.max(0, currentNetAssets - currentBookValue);
+    const taxAdjustment = unrealizedGain * 0.37;
+    const adjustedNetAssets = currentNetAssets - taxAdjustment;
+    stockPriceYen = adjustedNetAssets * 10000 / s.totalShares;
+    methodLabel = '純資産価額(簡易)';
+    details = {
+      currentNetAssets, currentBookValue, unrealizedGain,
+      taxAdjustment, adjustedNetAssets,
+      retirementImpact, dividendOutflow,
+    };
+  } else {
+    // 類似業種比準価額
+    const Bprime = yearDividend * 10000 / s.totalShares;
+    const Cprime = yearProfit * 10000 / s.totalShares;
+    const Dprime = currentNetAssets * 10000 / s.totalShares;
+    const i = sc.industry;
+    const bRatio = i.B > 0 ? Bprime / i.B : 0;
+    const cRatio = i.C > 0 ? Cprime / i.C : 0;
+    const dRatio = i.D > 0 ? Dprime / i.D : 0;
+    const shinshaku = s.companySize === 'large' ? 0.7 :
+                      s.companySize === 'small' ? 0.5 : 0.6;
+    const ruiji = Math.max(0, i.A * ((bRatio + cRatio + dRatio) / 3) * shinshaku);
+
+    // 純資産価額
+    const unrealizedGain = Math.max(0, currentNetAssets - currentBookValue);
+    const taxAdjustment = unrealizedGain * 0.37;
+    const adjustedNetAssets = currentNetAssets - taxAdjustment;
+    const junshisan = adjustedNetAssets * 10000 / s.totalShares;
+
+    // 併用方式
+    const L = {
+      large: 1.0, medium_large: 0.90, medium_medium: 0.75,
+      medium_small: 0.60, small: 0.50,
+    }[s.companySize];
+    const combined = L * ruiji + (1 - L) * junshisan;
+    stockPriceYen = Math.min(combined, junshisan);
+    methodLabel = s.companySize === 'large' ? '類似業種比準' : '併用方式';
+    details = {
+      currentNetAssets, currentBookValue, unrealizedGain, taxAdjustment,
+      adjustedNetAssets, ruiji, junshisan, combined, L, shinshaku,
+      retirementImpact, dividendOutflow,
+    };
+  }
+
+  const totalManEn = Math.max(0, stockPriceYen * s.heldShares / 10000);
+  return {
+    stockPriceYen: Math.max(0, stockPriceYen),
+    totalManEn,
+    netAssetsMan: currentNetAssets,
+    bookValueMan: currentBookValue,
+    method: methodLabel,
+    details,
+  };
+}
+
+/**
+ * 持株会社の評価額
+ */
+function calcHolding(sc, year) {
+  if (!sc.holding.establish) return null;
+  if (year < sc.holding.establishYear) return null;
+
+  const subNow = calcSubsidiary(sc, year);
+  const subAtEstablish = calcSubsidiary(sc, sc.holding.establishYear);
+
+  // 持株会社の資産
+  // = 子会社株(相続税評価) + その他資産 + 累積留保配当(社外流出しなかった配当等の蓄積)
+  const sharesValueMan = subNow.totalManEn;
+
+  // 持株会社内に蓄積されている配当残高
+  // 子→持株への配当 × 経過年数 - 持株→個人への配当 × 経過年数
+  let holdingAccumulated = 0;
+  if (sc.dividendFlow.enabled) {
+    const yearsSinceEstablish = year - sc.holding.establishYear;
+    holdingAccumulated = Math.max(0,
+      (sc.dividendFlow.annualToHolding - sc.dividendFlow.annualToIndividual) * yearsSinceEstablish
+    );
+  }
+
+  const otherAssets = sc.holding.otherAssets + holdingAccumulated;
+  const totalAssetsMan = sharesValueMan + otherAssets;
+
+  // 子会社株式の含み益 = 現評価 - 設立時評価
+  const unrealizedGainMan = Math.max(0, sharesValueMan - subAtEstablish.totalManEn);
+  const taxAdjustmentMan = unrealizedGainMan * 0.37;
+
+  const holdingNetAssetsMan = Math.max(0, totalAssetsMan - taxAdjustmentMan);
+  const stockPriceYen = holdingNetAssetsMan * 10000 / sc.holding.totalShares;
+
+  return {
+    stockPriceYen,
+    totalManEn: holdingNetAssetsMan,
+    method: '純資産価額(含み益37%控除)',
+    details: {
+      sharesValueMan, otherAssets, holdingAccumulated,
+      totalAssetsMan, unrealizedGainMan, taxAdjustmentMan,
+      holdingNetAssetsMan,
+      subAtEstablishMan: subAtEstablish.totalManEn,
+    }
+  };
+}
+
+/**
+ * 株式移動コスト(譲渡所得税)の計算
+ */
+function calcTransferCost(sc) {
+  if (!sc.holding.establish) return 0;
+  if (sc.holding.method !== 'transfer') return 0; // 株式交換・現物出資は課税繰延べ
+  const subAtEstablish = calcSubsidiary(sc, sc.holding.establishYear);
+  const transferPrice = subAtEstablish.totalManEn;
+  const gain = Math.max(0, transferPrice - sc.holding.acquisitionCost);
+  return gain * 0.20315; // 譲渡所得税 20.315%
+}
+
+/**
+ * 退職金による個人への移転効果(税引後)
+ */
+function calcRetirementNet(sc) {
+  if (!sc.retirement.enabled) return 0;
+  // 退職所得の税額(簡易計算)
+  // 退職所得控除 = 40万円×20年 + 70万円×(勤続年数-20年)
+  // 仮に勤続30年として、控除=800 + 70×10 = 1500万円
+  // 課税退職所得金額 = (支給額 - 1500) × 1/2
+  // 所得税率 概算30%(住民税含む) を乗じる
+  const deduction = 1500;
+  const taxableAmount = Math.max(0, (sc.retirement.amount - deduction) * 0.5);
+  const tax = taxableAmount * 0.30;
+  return sc.retirement.amount - tax;
+}
+
+/**
+ * 配当還流による累積移転額(税引後)
+ */
+function calcDividendFlowAccumulated(sc, year) {
+  if (!sc.dividendFlow.enabled || !sc.holding.establish) return 0;
+  const yearsSinceEstablish = Math.max(0, year - sc.holding.establishYear);
+  const netAnnual = sc.dividendFlow.annualToIndividual * (1 - sc.dividendFlow.personalTaxRate / 100);
+  return netAnnual * yearsSinceEstablish;
+}
+
+/**
+ * 相続税速算表
+ */
+function taxOnAmount(amountMan) {
+  const brackets = [
+    { limit: 1000, rate: 0.10, deduct: 0 },
+    { limit: 3000, rate: 0.15, deduct: 50 },
+    { limit: 5000, rate: 0.20, deduct: 200 },
+    { limit: 10000, rate: 0.30, deduct: 700 },
+    { limit: 20000, rate: 0.40, deduct: 1700 },
+    { limit: 30000, rate: 0.45, deduct: 2700 },
+    { limit: 60000, rate: 0.50, deduct: 4200 },
+    { limit: Infinity, rate: 0.55, deduct: 7200 },
+  ];
+  if (amountMan <= 0) return 0;
+  for (const b of brackets) {
+    if (amountMan <= b.limit) return Math.max(0, amountMan * b.rate - b.deduct);
+  }
+  return 0;
+}
+
+/**
+ * 相続税計算
+ */
+function calcInheritanceTax(sc, stockValueMan) {
+  const inh = sc.inheritance;
+  const grossEstate = Math.max(0, stockValueMan + inh.otherAssets - inh.liabilities);
+  const heirsCount = (inh.hasSpouse ? 1 : 0) + inh.children;
+  const basicDeduction = 3000 + 600 * heirsCount;
+  const taxable = Math.max(0, grossEstate - basicDeduction);
+
+  let totalTax = 0;
+  if (inh.hasSpouse && inh.children > 0) {
+    const spouseShare = taxable * 0.5;
+    const childrenShareEach = (taxable * 0.5) / inh.children;
+    totalTax += taxOnAmount(spouseShare);
+    totalTax += taxOnAmount(childrenShareEach) * inh.children;
+  } else if (inh.children > 0) {
+    const childrenShareEach = taxable / inh.children;
+    totalTax += taxOnAmount(childrenShareEach) * inh.children;
+  } else if (inh.hasSpouse) {
+    totalTax += taxOnAmount(taxable);
+  }
+
+  let spouseDeductionAmount = 0;
+  if (inh.hasSpouse && inh.spouseDeduction) {
+    const spouseTakes = grossEstate * 0.5;
+    const spouseTaxableTake = Math.max(0, spouseTakes - 16000);
+    const spouseTaxRatio = 0.5;
+    const spouseTax = totalTax * spouseTaxRatio;
+    if (spouseTakes > 0) {
+      spouseDeductionAmount = spouseTax * (1 - spouseTaxableTake / spouseTakes);
+    }
+  }
+
+  const finalTax = Math.max(0, totalTax - spouseDeductionAmount);
+
+  return {
+    grossEstate, basicDeduction, taxable,
+    totalTaxBeforeDeduction: totalTax,
+    spouseDeductionAmount, finalTax,
+  };
+}
+
+/**
+ * 全年次シミュレーション
+ */
+function simulate(sc) {
+  const years = sc.simulation.years;
+  const results = [];
+  const transferCost = calcTransferCost(sc);
+  const retirementNet = calcRetirementNet(sc);
+
+  for (let y = 0; y <= years; y++) {
+    const sub = calcSubsidiary(sc, y);
+    const hold = calcHolding(sc, y);
+
+    let taxBase;
+    if (sc.holding.establish && y >= sc.holding.establishYear) {
+      taxBase = hold.totalManEn;
+    } else {
+      taxBase = sub.totalManEn;
+    }
+    const tax = calcInheritanceTax(sc, taxBase);
+
+    // 退職金を個人に移転した場合、個人財産が増加する(相続財産にも加算)
+    // 簡易的には、退職金は支給後の純額が個人に移り、支給年以降は個人財産として計上
+    // ただし、相続時点の「他の財産」には含めない(ユーザーが別途調整想定)
+
+    // 配当還流 : 累積移転額(個人手取り)
+    const dividendAccumulated = calcDividendFlowAccumulated(sc, y);
+
+    // スキームなしケース(退職金・配当還流・持株会社なしの純粋比較)
+    const noSchemeSc = {
+      ...sc,
+      holding: { ...sc.holding, establish: false },
+      retirement: { ...sc.retirement, enabled: false },
+      dividendFlow: { ...sc.dividendFlow, enabled: false },
+    };
+    const subNoScheme = calcSubsidiary(noSchemeSc, y);
+    const taxNoScheme = calcInheritanceTax(noSchemeSc, subNoScheme.totalManEn);
+
+    results.push({
+      year: y,
+      sub, hold,
+      taxBase, tax,
+      subNoScheme, taxNoScheme,
+      dividendAccumulated,
+      transferCost, retirementNet,
+      // 総合節税効果 = 相続税節税 - 移動コスト + 退職金手取り + 配当還流手取り
+      totalEffect: (taxNoScheme.finalTax - tax.finalTax) - transferCost + retirementNet + dividendAccumulated,
+      taxSaving: taxNoScheme.finalTax - tax.finalTax,
+    });
+  }
+  return results;
+}
+
+/* ========================================
+ *  RENDERING
+ * ======================================== */
+
+function renderInputs() {
+  const sc = state.scenarios[state.activeScenario];
+  if (state.activeScenario === 'compare') return;
+
+  document.querySelectorAll('[data-path]').forEach(el => {
+    const path = el.dataset.path;
+    const val = getByPath(sc, path);
+    if (el.tagName === 'INPUT' && el.type === 'number') {
+      el.value = val;
+    } else if (el.tagName === 'INPUT' && el.type === 'text') {
+      // Skip - handled separately
+    } else if (el.tagName === 'SELECT') {
+      el.value = val;
+    } else if (el.classList.contains('field-toggle')) {
+      el.querySelectorAll('button').forEach(btn => {
+        const btnVal = btn.dataset.value === 'true' ? true :
+                       btn.dataset.value === 'false' ? false : btn.dataset.value;
+        btn.classList.toggle('active', btnVal === val);
+      });
+    }
+  });
+  document.getElementById('scenarioName').value = sc.name;
+}
+
+function renderInsightBanner() {
+  const sc = state.scenarios[state.activeScenario];
+  const sim = simulate(sc);
+  const iYear = sc.simulation.inheritanceYear;
+  const atInh = sim[Math.min(iYear, sim.length - 1)];
+
+  const taxSaving = atInh.taxSaving;
+  const transferCost = atInh.transferCost;
+  const retirementNet = atInh.retirementNet;
+  const dividendAcc = atInh.dividendAccumulated;
+  const netEffect = taxSaving - transferCost + retirementNet + dividendAcc;
+
+  const items = [];
+  if (taxSaving > 0) items.push(`相続税 <span class="highlight">▲${fmt(taxSaving, 0)}</span>万円の節税`);
+  if (retirementNet > 0) items.push(`退職金 <span class="highlight">${fmt(retirementNet, 0)}</span>万円の移転`);
+  if (dividendAcc > 0) items.push(`配当還流 <span class="highlight">${fmt(dividendAcc, 0)}</span>万円の累積移転`);
+  if (transferCost > 0) items.push(`譲渡所得税 <span class="highlight">${fmt(transferCost, 0)}</span>万円のコスト`);
+
+  const html = `
+    <div class="insight-icon">$</div>
+    <div class="insight-text">
+      <strong>${iYear}年後の相続発生時点で、総合経済効果は約 <span class="highlight">${fmt(netEffect, 0)}</span> 万円</strong><br>
+      内訳: ${items.length ? items.join(' / ') : 'スキーム効果なし'}
+    </div>
+  `;
+  document.getElementById('insightBanner').innerHTML = html;
+}
+
+function renderKPIStrip() {
+  const sc = state.scenarios[state.activeScenario];
+  const sim = simulate(sc);
+  const iYear = sc.simulation.inheritanceYear;
+  const atInh = sim[Math.min(iYear, sim.length - 1)];
+
+  const stockValueNoScheme = atInh.subNoScheme.totalManEn;
+  const stockValueWithScheme = atInh.taxBase;
+  const taxNoScheme = atInh.taxNoScheme.finalTax;
+  const taxWithScheme = atInh.tax.finalTax;
+  const savingsValue = stockValueNoScheme - stockValueWithScheme;
+  const savingsTax = taxNoScheme - taxWithScheme;
+  const dividendAcc = atInh.dividendAccumulated;
+
+  const html = `
+    <div class="kpi-cell navy">
+      <div class="kpi-label">Stock Value</div>
+      <div class="kpi-sublabel">相続想定時 株式評価額<br>(スキームなし)</div>
+      <div class="kpi-value num">${fmt(stockValueNoScheme, 0)}<span class="unit">万円</span></div>
+    </div>
+    <div class="kpi-cell">
+      <div class="kpi-label">Value after Scheme</div>
+      <div class="kpi-sublabel">相続想定時 株式評価額<br>(スキーム適用後)</div>
+      <div class="kpi-value num">${fmt(stockValueWithScheme, 0)}<span class="unit">万円</span></div>
+      <div class="kpi-delta ${savingsValue > 0 ? 'positive' : 'negative'}">
+        ${savingsValue > 0 ? '▼' : '▲'} ${fmt(Math.abs(savingsValue), 0)} 万円 (${stockValueNoScheme > 0 ? ((savingsValue/stockValueNoScheme)*100).toFixed(1) : 0}%)
+      </div>
+    </div>
+    <div class="kpi-cell sage">
+      <div class="kpi-label">Tax Savings</div>
+      <div class="kpi-sublabel">相続税の節税額<br>${fmt(taxNoScheme, 0)} → ${fmt(taxWithScheme, 0)} 万円</div>
+      <div class="kpi-value num" style="color:${savingsTax>0?'var(--sage)':'var(--terracotta)'}">${fmt(savingsTax, 0)}<span class="unit">万円</span></div>
+      <div class="kpi-delta ${savingsTax > 0 ? 'positive' : 'negative'}">
+        節税率 ${taxNoScheme > 0 ? ((savingsTax/taxNoScheme)*100).toFixed(1) : 0}%
+      </div>
+    </div>
+    <div class="kpi-cell blush">
+      <div class="kpi-label">Asset Transfer</div>
+      <div class="kpi-sublabel">生前資金移転<br>(配当還流・税引後)</div>
+      <div class="kpi-value num">${fmt(dividendAcc, 0)}<span class="unit">万円</span></div>
+      <div class="kpi-delta positive">累計${iYear > sc.holding.establishYear ? (iYear - sc.holding.establishYear) : 0}年分</div>
+    </div>
+  `;
+  document.getElementById('kpiStrip').innerHTML = html;
+}
+
+function chartDefaults() {
+  return {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: {
+        position: 'bottom',
+        labels: {
+          font: { family: 'Noto Sans JP', size: 11 },
+          color: '#6a5d52',
+          padding: 16,
+          usePointStyle: true,
+          pointStyle: 'circle',
+          boxHeight: 8,
+        }
+      },
+      tooltip: {
+        backgroundColor: '#2f4565',
+        titleFont: { family: 'Noto Serif JP', size: 12, weight: '500' },
+        bodyFont: { family: 'Noto Sans JP', size: 11 },
+        padding: 12,
+        cornerRadius: 8,
+        borderColor: '#c49a6c',
+        borderWidth: 1,
+        displayColors: true,
+        boxPadding: 4,
+      }
+    },
+    scales: {
+      x: {
+        grid: { color: 'rgba(235, 224, 202, 0.5)', drawBorder: false },
+        ticks: { font: { family: 'Noto Sans JP', size: 11, weight: '500' }, color: '#8a7d6e' },
+      },
+      y: {
+        grid: { color: 'rgba(235, 224, 202, 0.5)', drawBorder: false },
+        ticks: {
+          font: { family: 'Noto Sans JP', size: 11, weight: '500' },
+          color: '#8a7d6e',
+          callback: function(v) { return fmt(v, 0); }
+        },
+      }
+    }
+  };
+}
+
+function renderGraph() {
+  const sc = state.scenarios[state.activeScenario];
+  const sim = simulate(sc);
+  const labels = sim.map(r => r.year + '年');
+
+  const dataNoScheme = sim.map(r => Math.round(r.subNoScheme.totalManEn));
+  const dataScheme = sim.map(r => Math.round(r.taxBase));
+
+  if (charts.chart1) charts.chart1.destroy();
+  charts.chart1 = new Chart(document.getElementById('chart1'), {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        { label: 'スキームなし(子会社株を直接相続)', data: dataNoScheme, borderColor: '#c07a5e', backgroundColor: 'rgba(192, 122, 94, 0.1)', borderWidth: 2, tension: 0.3, fill: true, pointRadius: 3, pointHoverRadius: 6, pointBackgroundColor: '#c07a5e' },
+        { label: 'スキームあり(持株会社経由)', data: dataScheme, borderColor: '#4a6585', backgroundColor: 'rgba(74, 101, 133, 0.12)', borderWidth: 2.5, tension: 0.3, fill: true, pointRadius: 3, pointHoverRadius: 6, pointBackgroundColor: '#4a6585' }
+      ]
+    },
+    options: chartDefaults()
+  });
+
+  const taxNoScheme = sim.map(r => Math.round(r.taxNoScheme.finalTax));
+  const taxScheme = sim.map(r => Math.round(r.tax.finalTax));
+
+  if (charts.chart2) charts.chart2.destroy();
+  charts.chart2 = new Chart(document.getElementById('chart2'), {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        { label: 'スキームなし 相続税', data: taxNoScheme, borderColor: '#c07a5e', backgroundColor: 'rgba(192, 122, 94, 0.08)', borderWidth: 2, tension: 0.3, fill: true, pointRadius: 2, pointBackgroundColor: '#c07a5e' },
+        { label: 'スキームあり 相続税', data: taxScheme, borderColor: '#4a6585', backgroundColor: 'rgba(74, 101, 133, 0.08)', borderWidth: 2, tension: 0.3, fill: true, pointRadius: 2, pointBackgroundColor: '#4a6585' },
+      ]
+    },
+    options: chartDefaults()
+  });
+
+  const savings = sim.map(r => Math.round(r.taxSaving));
+
+  if (charts.chart3) charts.chart3.destroy();
+  charts.chart3 = new Chart(document.getElementById('chart3'), {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [{ label: '年間節税額', data: savings, backgroundColor: 'rgba(122, 153, 133, 0.55)', borderColor: '#7a9985', borderWidth: 1, borderRadius: 4 }]
+    },
+    options: chartDefaults()
+  });
+
+  const iYear = sc.simulation.inheritanceYear;
+  const r = sim[Math.min(iYear, sim.length - 1)];
+
+  let breakdownLabels, breakdownData, breakdownColors;
+  if (sc.holding.establish && iYear >= sc.holding.establishYear && r.hold) {
+    breakdownLabels = ['子会社株式 評価額', 'その他 持株会社資産', '含み益の法人税控除(▲37%)', '持株会社 最終評価額'];
+    breakdownData = [
+      Math.round(r.hold.details.sharesValueMan),
+      Math.round(r.hold.details.otherAssets),
+      -Math.round(r.hold.details.taxAdjustmentMan),
+      Math.round(r.hold.details.holdingNetAssetsMan),
+    ];
+    breakdownColors = ['#4a6585', '#d9be99', '#7a9985', '#c49a6c'];
+  } else {
+    breakdownLabels = ['相続税評価 純資産', '帳簿純資産', '含み益(差額)', '法人税相当額控除(▲37%)', '最終評価額'];
+    breakdownData = [
+      Math.round(r.sub.details.currentNetAssets),
+      Math.round(r.sub.details.currentBookValue),
+      Math.round(r.sub.details.unrealizedGain),
+      -Math.round(r.sub.details.taxAdjustment),
+      Math.round(r.sub.details.adjustedNetAssets || r.sub.totalManEn),
+    ];
+    breakdownColors = ['#4a6585', '#d9be99', '#7a9985', '#c07a5e', '#c49a6c'];
+  }
+
+  if (charts.chart4) charts.chart4.destroy();
+  charts.chart4 = new Chart(document.getElementById('chart4'), {
+    type: 'bar',
+    data: {
+      labels: breakdownLabels,
+      datasets: [{ label: '金額(万円)', data: breakdownData, backgroundColor: breakdownColors, borderWidth: 0, borderRadius: 6 }]
+    },
+    options: {
+      ...chartDefaults(),
+      indexAxis: 'y',
+      plugins: { ...chartDefaults().plugins, legend: { display: false } }
+    }
+  });
+
+  // Fig 5: 配当還流累積
+  const dividendCum = sim.map(r => Math.round(r.dividendAccumulated));
+
+  if (charts.chart5) charts.chart5.destroy();
+  charts.chart5 = new Chart(document.getElementById('chart5'), {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [{
+        label: '累積 個人移転額(税引後)',
+        data: dividendCum,
+        borderColor: '#dba894',
+        backgroundColor: 'rgba(219, 168, 148, 0.25)',
+        borderWidth: 2.5,
+        tension: 0.4,
+        fill: true,
+        pointRadius: 2,
+        pointBackgroundColor: '#dba894',
+      }]
+    },
+    options: chartDefaults()
+  });
+}
+
+function renderDetail() {
+  const sc = state.scenarios[state.activeScenario];
+  const sim = simulate(sc);
+
+  // TABLE A: 年次推移
+  let tableA = `<thead><tr>
+    <th>年次</th>
+    <th>子会社 純資産</th>
+    <th>相続対象 評価額</th>
+    <th>相続税(なし)</th>
+    <th>相続税(あり)</th>
+    <th>年間節税</th>
+    <th>配当還流累積</th>
+  </tr></thead><tbody>`;
+  sim.forEach(r => {
+    const isInh = r.year === sc.simulation.inheritanceYear;
+    tableA += `<tr class="${isInh ? 'highlight' : ''}">
+      <td>${r.year}年${isInh ? ' ★' : ''}</td>
+      <td>${fmt(r.sub.netAssetsMan, 0)}</td>
+      <td>${fmt(r.taxBase, 0)}</td>
+      <td>${fmt(r.taxNoScheme.finalTax, 0)}</td>
+      <td>${fmt(r.tax.finalTax, 0)}</td>
+      <td class="${r.taxSaving > 0 ? 'diff-positive' : ''}">${fmt(r.taxSaving, 0)}</td>
+      <td>${fmt(r.dividendAccumulated, 0)}</td>
+    </tr>`;
+  });
+  tableA += '</tbody>';
+  document.getElementById('tableA').innerHTML = tableA;
+
+  // TABLE B: 相続想定時点詳細
+  const iYear = sc.simulation.inheritanceYear;
+  const r = sim[Math.min(iYear, sim.length - 1)];
+  const rNo = r; // noSchemeは r.subNoScheme
+
+  let tableB = '<thead><tr><th>項目</th><th>スキームなし</th><th>スキームあり</th><th>差額</th></tr></thead><tbody>';
+  tableB += `<tr class="section-row"><td colspan="4">子会社の評価計算</td></tr>`;
+  tableB += `<tr><td>相続税評価純資産</td><td>${fmt(r.subNoScheme.netAssetsMan, 0)}</td><td>${fmt(r.sub.netAssetsMan, 0)}</td><td>—</td></tr>`;
+  tableB += `<tr><td>帳簿純資産</td><td>${fmt(r.subNoScheme.bookValueMan, 0)}</td><td>${fmt(r.sub.bookValueMan, 0)}</td><td>—</td></tr>`;
+  if (sc.retirement.enabled) {
+    tableB += `<tr><td>役員退職金による減少</td><td>—</td><td>▲${fmt(r.sub.details.retirementImpact || 0, 0)}</td><td>—</td></tr>`;
+  }
+  if (sc.holding.establish && sc.dividendFlow.enabled) {
+    tableB += `<tr><td>配当還流による社外流出</td><td>—</td><td>▲${fmt(r.sub.details.dividendOutflow || 0, 0)}</td><td>—</td></tr>`;
+  }
+  tableB += `<tr><td>含み益</td><td>${fmt(r.subNoScheme.details.unrealizedGain, 0)}</td><td>${fmt(r.sub.details.unrealizedGain, 0)}</td><td>—</td></tr>`;
+  tableB += `<tr><td>法人税等相当額(▲37%)</td><td>▲${fmt(r.subNoScheme.details.taxAdjustment, 0)}</td><td>▲${fmt(r.sub.details.taxAdjustment, 0)}</td><td>—</td></tr>`;
+  tableB += `<tr><td>評価方式</td><td>${r.subNoScheme.method}</td><td>${r.sub.method}</td><td>—</td></tr>`;
+  tableB += `<tr><td>1株あたり評価額 (円)</td><td>${fmt(r.subNoScheme.stockPriceYen, 0)}</td><td>${fmt(r.sub.stockPriceYen, 0)}</td><td>—</td></tr>`;
+  tableB += `<tr><td>子会社 評価額合計</td><td>${fmt(r.subNoScheme.totalManEn, 0)}</td><td>${fmt(r.sub.totalManEn, 0)}</td><td>—</td></tr>`;
+
+  if (r.hold) {
+    tableB += `<tr class="section-row"><td colspan="4">持株会社の評価計算</td></tr>`;
+    tableB += `<tr><td>子会社株式(相続税評価)</td><td>—</td><td>${fmt(r.hold.details.sharesValueMan, 0)}</td><td>—</td></tr>`;
+    tableB += `<tr><td>その他 保有資産</td><td>—</td><td>${fmt(r.hold.details.otherAssets, 0)}</td><td>—</td></tr>`;
+    tableB += `<tr><td>含み益(設立時からの増加分)</td><td>—</td><td>${fmt(r.hold.details.unrealizedGainMan, 0)}</td><td>—</td></tr>`;
+    tableB += `<tr><td>法人税等相当額(▲37%)</td><td>—</td><td>▲${fmt(r.hold.details.taxAdjustmentMan, 0)}</td><td>—</td></tr>`;
+    tableB += `<tr class="highlight"><td>持株会社 純資産最終</td><td>—</td><td>${fmt(r.hold.details.holdingNetAssetsMan, 0)}</td><td>—</td></tr>`;
+  }
+
+  tableB += `<tr class="section-row"><td colspan="4">相続対象財産(比較)</td></tr>`;
+  const diffValue = r.subNoScheme.totalManEn - r.taxBase;
+  tableB += `<tr><td>相続対象 株式評価額</td><td>${fmt(r.subNoScheme.totalManEn, 0)}</td><td>${fmt(r.taxBase, 0)}</td><td class="${diffValue > 0 ? 'diff-positive' : 'diff-negative'}">${diffValue > 0 ? '▼' : '▲'}${fmt(Math.abs(diffValue), 0)}</td></tr>`;
+  tableB += '</tbody>';
+  document.getElementById('tableB').innerHTML = tableB;
+
+  // TABLE C: 税額 + 総合コスト・効果
+  let tableC = '<thead><tr><th>項目</th><th>スキームなし</th><th>スキームあり</th><th>差額</th></tr></thead><tbody>';
+  tableC += `<tr class="section-row"><td colspan="4">相続税の計算</td></tr>`;
+  tableC += `<tr><td>株式評価額</td><td>${fmt(r.subNoScheme.totalManEn, 0)}</td><td>${fmt(r.taxBase, 0)}</td><td>—</td></tr>`;
+  tableC += `<tr><td>他の財産</td><td>${fmt(sc.inheritance.otherAssets, 0)}</td><td>${fmt(sc.inheritance.otherAssets, 0)}</td><td>—</td></tr>`;
+  tableC += `<tr><td>総遺産額</td><td>${fmt(r.taxNoScheme.grossEstate, 0)}</td><td>${fmt(r.tax.grossEstate, 0)}</td><td>—</td></tr>`;
+  tableC += `<tr><td>基礎控除</td><td>▲${fmt(r.taxNoScheme.basicDeduction, 0)}</td><td>▲${fmt(r.tax.basicDeduction, 0)}</td><td>—</td></tr>`;
+  tableC += `<tr><td>課税遺産総額</td><td>${fmt(r.taxNoScheme.taxable, 0)}</td><td>${fmt(r.tax.taxable, 0)}</td><td>—</td></tr>`;
+  tableC += `<tr><td>相続税総額(軽減前)</td><td>${fmt(r.taxNoScheme.totalTaxBeforeDeduction, 0)}</td><td>${fmt(r.tax.totalTaxBeforeDeduction, 0)}</td><td>—</td></tr>`;
+  tableC += `<tr><td>配偶者の税額軽減</td><td>▲${fmt(r.taxNoScheme.spouseDeductionAmount, 0)}</td><td>▲${fmt(r.tax.spouseDeductionAmount, 0)}</td><td>—</td></tr>`;
+  const diffTax = r.taxNoScheme.finalTax - r.tax.finalTax;
+  tableC += `<tr class="highlight"><td><strong>納付税額</strong></td><td>${fmt(r.taxNoScheme.finalTax, 0)}</td><td>${fmt(r.tax.finalTax, 0)}</td><td class="${diffTax > 0 ? 'diff-positive' : 'diff-negative'}">${diffTax > 0 ? '▼' : '▲'}${fmt(Math.abs(diffTax), 0)}</td></tr>`;
+
+  // スキーム設立コスト
+  tableC += `<tr class="section-row"><td colspan="4">スキーム設立コストと追加効果</td></tr>`;
+  tableC += `<tr><td>① 相続税の節税額</td><td>—</td><td class="diff-positive">+${fmt(diffTax, 0)}</td><td>—</td></tr>`;
+  if (r.transferCost > 0) {
+    tableC += `<tr><td>② 株式譲渡所得税(移動コスト)</td><td>—</td><td class="diff-negative">▲${fmt(r.transferCost, 0)}</td><td>—</td></tr>`;
+  } else if (sc.holding.establish) {
+    tableC += `<tr><td>② 株式移動コスト</td><td>—</td><td>0 (税制適格)</td><td>—</td></tr>`;
+  }
+  if (sc.retirement.enabled) {
+    tableC += `<tr><td>③ 役員退職金 個人手取り</td><td>—</td><td class="diff-positive">+${fmt(r.retirementNet, 0)}</td><td>—</td></tr>`;
+  }
+  if (sc.dividendFlow.enabled && sc.holding.establish) {
+    tableC += `<tr><td>④ 配当還流 個人移転累積</td><td>—</td><td class="diff-positive">+${fmt(r.dividendAccumulated, 0)}</td><td>—</td></tr>`;
+  }
+  const totalEffect = diffTax - r.transferCost + r.retirementNet + r.dividendAccumulated;
+  tableC += `<tr class="highlight"><td><strong>総合経済効果 (①−②+③+④)</strong></td><td>—</td><td class="${totalEffect > 0 ? 'diff-positive' : 'diff-negative'}" style="font-size:17px;">${totalEffect > 0 ? '+' : ''}${fmt(totalEffect, 0)}</td><td>—</td></tr>`;
+  tableC += '</tbody>';
+  document.getElementById('tableC').innerHTML = tableC;
+}
+
+/* ========================================
+ *  RENDER: GUIDE (解説タブ)
+ * ======================================== */
+function renderGuide() {
+  const scA = state.scenarios.A;
+  const iYear = scA.simulation.inheritanceYear;
+
+  // 「スキーム導入後」仮想版(シナリオAにスキームを適用したif)
+  const scAfter = JSON.parse(JSON.stringify(scA));
+  scAfter.holding.establish = true;
+  if (scAfter.holding.establishYear === undefined || scAfter.holding.establishYear > iYear - 1) {
+    scAfter.holding.establishYear = Math.max(0, Math.min(iYear - 3, 3));
+  }
+  if (!scAfter.retirement.enabled) {
+    scAfter.retirement.enabled = true;
+    scAfter.retirement.amount = scAfter.retirement.amount || 5000;
+    scAfter.retirement.year = Math.min(scAfter.retirement.year || 2, iYear - 1);
+  }
+  if (!scAfter.dividendFlow.enabled) {
+    scAfter.dividendFlow.enabled = true;
+    scAfter.dividendFlow.annualToIndividual = scAfter.dividendFlow.annualToIndividual || 60;
+    scAfter.dividendFlow.personalTaxRate = scAfter.dividendFlow.personalTaxRate || 20;
+  }
+
+  const simBefore = simulate(scA);
+  const simAfter = simulate(scAfter);
+  const atInhBefore = simBefore[Math.min(iYear, simBefore.length - 1)];
+  const atInhAfter = simAfter[Math.min(iYear, simAfter.length - 1)];
+
+  // --- 5つのメカニズムカード ---
+  const stockBefore = atInhBefore.subNoScheme.totalManEn;
+  const stockAfter = atInhAfter.taxBase;
+  const stockDelta = stockBefore - stockAfter;
+
+  const retirementAmount = scAfter.retirement.amount;
+  const retirementNet = atInhAfter.retirementNet;
+
+  const divYears = Math.max(0, iYear - scAfter.holding.establishYear);
+  const divAnnual = scAfter.dividendFlow.annualToIndividual;
+  const divPersonalRate = scAfter.dividendFlow.personalTaxRate;
+  const divAccumulated = atInhAfter.dividendAccumulated;
+
+  const taxBefore = atInhBefore.taxNoScheme.finalTax;
+  const taxAfter = atInhAfter.tax.finalTax;
+  const taxDelta = taxBefore - taxAfter;
+
+  const cards = [
+    {
+      icon: '01',
+      title: '含み益の37%控除が二重に効く',
+      body: [
+        '会社の株価を相続税評価する際、「帳簿と実際の純資産の差(含み益)」には将来の法人税負担が見込まれるため、37%を差し引いてよいルールがあります。',
+        '持株会社を作ると、このルールが子会社評価と持株会社評価の二段階で効き、株の評価額が圧縮されます。'
+      ],
+      fig: {
+        label: 'Stock value at inheritance',
+        value: fmt(stockAfter, 0),
+        unit: '万円',
+        delta: stockDelta > 0 ? `▼ ${fmt(stockDelta, 0)} 万円 圧縮` : null,
+        note: `スキームなしの場合 ${fmt(stockBefore, 0)} 万円`
+      }
+    },
+    {
+      icon: '02',
+      title: '役員退職金で会社と税金を軽くする',
+      body: [
+        '長年の勤労に対する役員退職金は、退職所得控除と1/2課税により給与の半分以下の税負担で受け取れる制度です。',
+        '支給によって会社の純資産が減り、結果として株価が下がると同時に、オーナー個人に現金が移ります。'
+      ],
+      fig: {
+        label: 'Retirement net',
+        value: retirementAmount > 0 ? fmt(retirementNet, 0) : '—',
+        unit: '万円',
+        delta: retirementAmount > 0 ? `支給額 ${fmt(retirementAmount, 0)} 万円の手取り` : null,
+        note: retirementAmount > 0 ? '同額だけ会社純資産が減少 → 株価↓' : '未設定時は仮値で試算'
+      }
+    },
+    {
+      icon: '03',
+      title: '配当で少しずつ個人へ資産を移す',
+      body: [
+        '子会社から持株会社への配当は、受取配当等の益金不算入により実質無税で行き来できます。',
+        '持株会社から個人への配当で、相続を待たずに生前から家族へ計画的に資産を移していきます。'
+      ],
+      fig: {
+        label: 'Dividend transferred',
+        value: fmt(divAccumulated, 0),
+        unit: '万円',
+        delta: divAnnual > 0 ? `年 ${fmt(divAnnual, 0)} 万円 × ${divYears} 年(個人税率 ${divPersonalRate}%後)` : null,
+        note: '相続財産に含まれない生前移転'
+      }
+    },
+    {
+      icon: '04',
+      title: '相続財産の「姿」が変わる',
+      body: [
+        'スキーム導入前はオーナー個人が子会社株を直接保有しているため、相続財産は「高く評価された自社株」そのものです。',
+        '導入後は相続するのが「持株会社の株(=評価圧縮済み)」となり、同じ会社の支配権を引き継ぎながら相続税評価は大幅に下がります。'
+      ],
+      fig: {
+        label: 'Inheritance tax',
+        value: fmt(taxAfter, 0),
+        unit: '万円',
+        delta: taxDelta > 0 ? `▼ ${fmt(taxDelta, 0)} 万円 節税` : null,
+        note: `スキームなしの場合 ${fmt(taxBefore, 0)} 万円`
+      }
+    },
+    {
+      icon: '05',
+      title: '家族への承継をスムーズに',
+      body: [
+        '持株会社の株を段階的に後継者へ贈与・譲渡することで、事業の実権を保ちながら名義を計画的に動かせます。',
+        '種類株式や議決権設計と組み合わせれば、「経営は現オーナー、所有は次世代」という過渡期を柔軟に設計できます。'
+      ],
+      fig: null
+    },
+  ];
+
+  const cardsHtml = cards.map(c => {
+    const figHtml = c.fig ? `
+      <div class="guide-card-fig">
+        <div class="guide-fig-label">${c.fig.label}</div>
+        <div class="guide-fig-value">${c.fig.value}<span class="unit">${c.fig.unit}</span></div>
+        ${c.fig.delta ? `<div class="guide-fig-delta${c.fig.delta.includes('▲') ? ' negative' : ''}">${c.fig.delta}</div>` : ''}
+        ${c.fig.note ? `<div class="guide-fig-note">${c.fig.note}</div>` : ''}
+      </div>` : '';
+    return `
+      <div class="guide-card${c.fig ? '' : ' no-fig'}">
+        <div class="guide-card-icon">${c.icon}</div>
+        <div class="guide-card-body">
+          <h4>${c.title}</h4>
+          ${c.body.map(p => `<p>${p}</p>`).join('')}
+        </div>
+        ${figHtml}
+      </div>`;
+  }).join('');
+  document.getElementById('guideCards').innerHTML = cardsHtml;
+
+  // --- Before/After ストーリー ---
+  const totalEstate_Before = stockBefore + scA.inheritance.otherAssets - (scA.inheritance.debts || 0);
+  const totalEstate_After = stockAfter + scA.inheritance.otherAssets - (scA.inheritance.debts || 0);
+  const totalEffect = taxDelta - atInhAfter.transferCost + retirementNet + divAccumulated;
+
+  const storyHtml = `
+    <div class="guide-story">
+      <div class="guide-story-intro">
+        あるオーナー経営者(仮)が、御社と同じ条件で持株会社スキームを${scAfter.holding.establishYear}年後に設立し、${iYear}年後に相続が発生した場合を想定して比較しています。
+        退職金の支給や配当による生前移転を含む、総合的な経済効果でご覧ください。
+      </div>
+      <div class="guide-ba-grid">
+        <div class="guide-ba-col">
+          <div class="guide-ba-label">Before — 現状維持</div>
+          <div class="guide-ba-row"><span>自社株評価額</span><strong>${fmt(stockBefore, 0)} 万円</strong></div>
+          <div class="guide-ba-row"><span>他の財産</span><strong>${fmt(scA.inheritance.otherAssets, 0)} 万円</strong></div>
+          <div class="guide-ba-row"><span>相続財産合計</span><strong>${fmt(totalEstate_Before, 0)} 万円</strong></div>
+          <div class="guide-ba-row total"><span>相続税額</span><strong>${fmt(taxBefore, 0)} 万円</strong></div>
+        </div>
+        <div class="guide-ba-arrow">→</div>
+        <div class="guide-ba-col after">
+          <div class="guide-ba-label">After — スキーム導入後</div>
+          <div class="guide-ba-row"><span>自社株評価額(圧縮後)</span><strong>${fmt(stockAfter, 0)} 万円</strong></div>
+          <div class="guide-ba-row"><span>他の財産</span><strong>${fmt(scA.inheritance.otherAssets, 0)} 万円</strong></div>
+          <div class="guide-ba-row"><span>相続財産合計</span><strong>${fmt(totalEstate_After, 0)} 万円</strong></div>
+          <div class="guide-ba-row total"><span>相続税額</span><strong>${fmt(taxAfter, 0)} 万円</strong></div>
+        </div>
+      </div>
+      <div class="guide-story-conclusion">
+        相続税額は <strong>${fmt(taxBefore, 0)}</strong> 万円から <strong>${fmt(taxAfter, 0)}</strong> 万円へと
+        <strong>${fmt(taxDelta, 0)}</strong> 万円減少する試算となります。
+        さらに退職金の手取り <strong>${fmt(retirementNet, 0)}</strong> 万円と、配当による生前移転額 <strong>${fmt(divAccumulated, 0)}</strong> 万円を加味した総合経済効果は
+        <strong>${fmt(totalEffect, 0)}</strong> 万円 になります(設立コスト・税務申告の継続コスト等は別途考慮が必要です)。
+      </div>
+    </div>`;
+  document.getElementById('guideStory').innerHTML = storyHtml;
+}
+
+function renderCompare() {
+  const results = {};
+  ['A', 'B', 'C'].forEach(key => {
+    const sc = state.scenarios[key];
+    const sim = simulate(sc);
+    const iYear = sc.simulation.inheritanceYear;
+    results[key] = { sc, sim, atInh: sim[Math.min(iYear, sim.length - 1)] };
+  });
+
+  let kpiHtml = '';
+  const baseTax = results.A.atInh.tax.finalTax;
+  const colorKey = { A: 'navy', B: '', C: 'sage' };
+  ['A', 'B', 'C'].forEach(key => {
+    const r = results[key];
+    const saving = baseTax - r.atInh.tax.finalTax;
+    const totalEffect = saving - r.atInh.transferCost + r.atInh.retirementNet + r.atInh.dividendAccumulated;
+    kpiHtml += `
+      <div class="kpi-cell ${colorKey[key]}">
+        <div class="kpi-label">Scenario ${key}</div>
+        <div class="kpi-sublabel">${r.sc.name || '(無題)'}</div>
+        <div class="kpi-value num">${fmt(r.atInh.tax.finalTax, 0)}<span class="unit">万円</span></div>
+        <div class="kpi-delta ${totalEffect > 0 ? 'positive' : totalEffect < 0 ? 'negative' : ''}">
+          ${key === 'A' ? '基準' : '総合効果 ' + (totalEffect > 0 ? '+' : '') + fmt(totalEffect, 0) + ' 万円'}
+        </div>
+      </div>`;
+  });
+  const best = ['A', 'B', 'C'].reduce((acc, k) => {
+    const s = baseTax - results[k].atInh.tax.finalTax - results[k].atInh.transferCost + results[k].atInh.retirementNet + results[k].atInh.dividendAccumulated;
+    return s > acc.s ? { key: k, s } : acc;
+  }, { key: null, s: -Infinity });
+  kpiHtml += `
+    <div class="kpi-cell blush">
+      <div class="kpi-label">Best</div>
+      <div class="kpi-sublabel">総合経済効果 最大<br>シナリオ</div>
+      <div class="kpi-value num" style="color:var(--sage);">${best.key}<span class="unit"></span></div>
+      <div class="kpi-delta positive">+${fmt(best.s, 0)} 万円</div>
+    </div>`;
+  document.getElementById('compareKpi').innerHTML = kpiHtml;
+
+  const maxYears = Math.max(...['A','B','C'].map(k => state.scenarios[k].simulation.years));
+  const labels = Array.from({ length: maxYears + 1 }, (_, i) => i + '年');
+  const colors = { A: '#4a6585', B: '#c49a6c', C: '#7a9985' };
+
+  const datasetsC1 = ['A', 'B', 'C'].map(key => ({
+    label: `${key}: ${results[key].sc.name || ''}`,
+    data: results[key].sim.map(r => Math.round(r.taxBase)),
+    borderColor: colors[key],
+    backgroundColor: colors[key] + '15',
+    borderWidth: 2.2,
+    tension: 0.3,
+    pointRadius: 2,
+    pointHoverRadius: 6,
+    pointBackgroundColor: colors[key],
+  }));
+
+  if (charts.chartC1) charts.chartC1.destroy();
+  charts.chartC1 = new Chart(document.getElementById('chartC1'), {
+    type: 'line', data: { labels, datasets: datasetsC1 }, options: chartDefaults()
+  });
+
+  const datasetsC2 = ['A', 'B', 'C'].map(key => ({
+    label: `${key}: ${results[key].sc.name || ''}`,
+    data: results[key].sim.map(r => Math.round(r.tax.finalTax)),
+    borderColor: colors[key],
+    backgroundColor: colors[key] + '15',
+    borderWidth: 2.2,
+    tension: 0.3,
+    pointRadius: 2,
+    pointBackgroundColor: colors[key],
+  }));
+
+  if (charts.chartC2) charts.chartC2.destroy();
+  charts.chartC2 = new Chart(document.getElementById('chartC2'), {
+    type: 'line', data: { labels, datasets: datasetsC2 }, options: chartDefaults()
+  });
+
+  let th = '<thead><tr><th>項目</th>';
+  ['A', 'B', 'C'].forEach(k => th += `<th style="color:${colors[k]};">Scenario ${k}</th>`);
+  th += '</tr></thead><tbody>';
+
+  const rows = [
+    { label: 'シナリオ名', get: k => results[k].sc.name || '—' },
+    { label: '持株会社設立', get: k => results[k].sc.holding.establish ? `${results[k].sc.holding.establishYear}年後` : 'なし' },
+    { label: '役員退職金', get: k => results[k].sc.retirement.enabled ? `${fmt(results[k].sc.retirement.amount, 0)}万円 (${results[k].sc.retirement.year}年)` : 'なし' },
+    { label: '配当還流', get: k => results[k].sc.dividendFlow.enabled && results[k].sc.holding.establish ? `年${fmt(results[k].sc.dividendFlow.annualToIndividual, 0)}万円` : 'なし' },
+    { label: '相続想定年', get: k => results[k].sc.simulation.inheritanceYear + '年後' },
+    { label: '子会社 評価額', get: k => fmt(results[k].atInh.sub.totalManEn, 0) },
+    { label: '相続対象 株式評価額', get: k => fmt(results[k].atInh.taxBase, 0) },
+    { label: '課税遺産総額', get: k => fmt(results[k].atInh.tax.taxable, 0) },
+    { label: '相続税額(軽減前)', get: k => fmt(results[k].atInh.tax.totalTaxBeforeDeduction, 0) },
+    { label: '納付税額', get: k => fmt(results[k].atInh.tax.finalTax, 0), bold: true },
+    { label: '① 相続税節税 vs A', get: k => {
+      const diff = baseTax - results[k].atInh.tax.finalTax;
+      return k === 'A' ? '—' : (diff > 0 ? '+' : '') + fmt(diff, 0);
+    }},
+    { label: '② 株式移動コスト', get: k => results[k].atInh.transferCost > 0 ? '▲' + fmt(results[k].atInh.transferCost, 0) : '—' },
+    { label: '③ 退職金手取り', get: k => results[k].atInh.retirementNet > 0 ? '+' + fmt(results[k].atInh.retirementNet, 0) : '—' },
+    { label: '④ 配当還流累積', get: k => results[k].atInh.dividendAccumulated > 0 ? '+' + fmt(results[k].atInh.dividendAccumulated, 0) : '—' },
+    { label: '総合経済効果', get: k => {
+      const total = (baseTax - results[k].atInh.tax.finalTax) - results[k].atInh.transferCost + results[k].atInh.retirementNet + results[k].atInh.dividendAccumulated;
+      return k === 'A' ? '基準' : (total > 0 ? '+' : '') + fmt(total, 0);
+    }, bold: true }
+  ];
+
+  let body = '';
+  rows.forEach(row => {
+    body += `<tr${row.bold ? ' class="highlight"' : ''}><td>${row.label}</td>`;
+    ['A', 'B', 'C'].forEach(k => body += `<td>${row.get(k)}</td>`);
+    body += '</tr>';
+  });
+
+  document.getElementById('tableCompare').innerHTML = th + body + '</tbody>';
+}
+
+function renderAll() {
+  renderInputs();
+  if (state.activeScenario === 'compare') {
+    renderCompare();
+  } else {
+    if (state.activeTab === 'graph') {
+      renderInsightBanner();
+      renderKPIStrip();
+      renderGraph();
+    }
+    if (state.activeTab === 'detail') {
+      renderDetail();
+    }
+    if (state.activeTab === 'guide') {
+      renderGuide();
+    }
+  }
+}
+
+/* ========================================
+ *  PERSISTENCE (localStorage)
+ * ======================================== */
+const STORAGE_KEY = 'holdingSim_v1';
+let saveTimer = null;
+
+function saveState() {
+  try {
+    const data = {
+      version: 1,
+      savedAt: new Date().toISOString(),
+      mode: state.mode,
+      activeScenario: state.activeScenario,
+      activeTab: state.activeTab,
+      scenarios: state.scenarios,
+    };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    showSaveStatus('saved');
+  } catch (e) {
+    console.warn('保存に失敗しました:', e);
+    showSaveStatus('error');
+  }
+}
+
+function scheduleSave() {
+  showSaveStatus('saving');
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(saveState, 400);
+}
+
+function showSaveStatus(kind) {
+  const el = document.getElementById('saveStatus');
+  if (!el) return;
+  if (kind === 'saving') {
+    el.textContent = '保存中…';
+    el.classList.add('saving');
+  } else if (kind === 'saved') {
+    const t = new Date();
+    const hh = String(t.getHours()).padStart(2, '0');
+    const mm = String(t.getMinutes()).padStart(2, '0');
+    el.textContent = `${hh}:${mm}`;
+    el.classList.remove('saving');
+  } else if (kind === 'error') {
+    el.textContent = '失敗';
+    el.classList.remove('saving');
+  }
+}
+
+function deepMerge(base, override) {
+  if (override === null || override === undefined) return base;
+  if (typeof base !== 'object' || typeof override !== 'object' || Array.isArray(base)) {
+    return override;
+  }
+  const out = { ...base };
+  for (const k of Object.keys(override)) {
+    out[k] = (k in base) ? deepMerge(base[k], override[k]) : override[k];
+  }
+  return out;
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return false;
+    const data = JSON.parse(raw);
+    if (!data || !data.scenarios) return false;
+    // defaultScenario() を土台にマージ。項目追加時も壊れない
+    ['A', 'B', 'C'].forEach(key => {
+      if (data.scenarios[key]) {
+        state.scenarios[key] = deepMerge(defaultScenario(), data.scenarios[key]);
+        if (data.scenarios[key].name) {
+          state.scenarios[key].name = data.scenarios[key].name;
+        }
+      }
+    });
+    if (data.mode === 'simple' || data.mode === 'strict') state.mode = data.mode;
+    if (['A', 'B', 'C', 'compare'].includes(data.activeScenario)) state.activeScenario = data.activeScenario;
+    if (['input', 'graph', 'detail', 'guide'].includes(data.activeTab)) state.activeTab = data.activeTab;
+    return true;
+  } catch (e) {
+    console.warn('読込に失敗しました:', e);
+    return false;
+  }
+}
+
+function syncChromeFromState() {
+  document.body.className = 'mode-' + state.mode;
+  document.querySelectorAll('#modeToggle button').forEach(b =>
+    b.classList.toggle('active', b.dataset.mode === state.mode));
+  document.querySelectorAll('.scenario-tab').forEach(t =>
+    t.classList.toggle('active', t.dataset.scenario === state.activeScenario));
+  document.querySelectorAll('.main-tab').forEach(t =>
+    t.classList.toggle('active', t.dataset.tab === state.activeTab));
+  const nameInput = document.getElementById('scenarioName');
+  if (nameInput && state.activeScenario !== 'compare') {
+    nameInput.value = state.scenarios[state.activeScenario].name || '';
+  }
+}
+
+function resetState() {
+  if (!confirm('保存された入力内容をすべて消去し、初期状態に戻します。よろしいですか?')) return;
+  try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+  location.reload();
+}
+
+/* ========================================
+ *  EVENT HANDLERS
+ * ======================================== */
+document.addEventListener('input', (e) => {
+  const el = e.target;
+  const path = el.dataset?.path;
+  if (!path) return;
+  const sc = state.scenarios[state.activeScenario];
+  let val = el.value;
+  if (el.type === 'number') val = parseFloat(val) || 0;
+  setByPath(sc, path, val);
+  renderAll();
+  scheduleSave();
+});
+document.addEventListener('change', (e) => {
+  const el = e.target;
+  const path = el.dataset?.path;
+  if (!path || el.tagName !== 'SELECT') return;
+  const sc = state.scenarios[state.activeScenario];
+  setByPath(sc, path, el.value);
+  renderAll();
+  scheduleSave();
+});
+
+document.addEventListener('click', (e) => {
+  const btn = e.target.closest('.field-toggle button');
+  if (!btn) return;
+  const wrap = btn.closest('.field-toggle');
+  const path = wrap.dataset.path;
+  let val = btn.dataset.value;
+  if (val === 'true') val = true;
+  else if (val === 'false') val = false;
+  const sc = state.scenarios[state.activeScenario];
+  setByPath(sc, path, val);
+  wrap.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderAll();
+  scheduleSave();
+});
+
+document.getElementById('scenarioName').addEventListener('input', (e) => {
+  if (state.activeScenario === 'compare') return;
+  state.scenarios[state.activeScenario].name = e.target.value;
+  renderAll();
+  scheduleSave();
+});
+
+document.getElementById('modeToggle').addEventListener('click', (e) => {
+  const btn = e.target.closest('button[data-mode]');
+  if (!btn) return;
+  state.mode = btn.dataset.mode;
+  document.querySelectorAll('#modeToggle button').forEach(b => b.classList.toggle('active', b === btn));
+  document.body.className = 'mode-' + state.mode;
+  renderAll();
+  scheduleSave();
+});
+
+document.querySelectorAll('.scenario-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    state.activeScenario = tab.dataset.scenario;
+    document.querySelectorAll('.scenario-tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    updateViews();
+    renderAll();
+    scheduleSave();
+  });
+});
+
+document.querySelectorAll('.main-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    state.activeTab = tab.dataset.tab;
+    document.querySelectorAll('.main-tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    updateViews();
+    renderAll();
+    scheduleSave();
+  });
+});
+
+function updateViews() {
+  const isCompare = state.activeScenario === 'compare';
+  document.getElementById('tab-input').classList.toggle('hidden', isCompare || state.activeTab !== 'input');
+  document.getElementById('tab-graph').classList.toggle('hidden', isCompare || state.activeTab !== 'graph');
+  document.getElementById('tab-detail').classList.toggle('hidden', isCompare || state.activeTab !== 'detail');
+  document.getElementById('tab-guide').classList.toggle('hidden', isCompare || state.activeTab !== 'guide');
+  document.getElementById('tab-compare').classList.toggle('hidden', !isCompare);
+  document.querySelector('.main-tabs').classList.toggle('hidden', isCompare);
+  document.getElementById('scenarioName').style.visibility = isCompare ? 'hidden' : 'visible';
+}
+
+function loadPreset() {
+  const presets = [
+    { name: '① 小規模事業者(標準)', apply: () => {
+        const sc = state.scenarios[state.activeScenario];
+        Object.assign(sc, defaultScenario());
+        sc.name = '小規模事業者(標準)';
+      }},
+    { name: '② 飲食・小売業(低成長)', apply: () => {
+        const sc = state.scenarios[state.activeScenario];
+        Object.assign(sc, defaultScenario());
+        sc.subsidiary.netAssets = 3500;
+        sc.subsidiary.bookValue = 2500;
+        sc.subsidiary.annualProfit = 500;
+        sc.subsidiary.growthRate = 1.5;
+        sc.subsidiary.annualDividend = 50;
+        sc.inheritance.otherAssets = 2000;
+        sc.name = '飲食・小売業(低成長)';
+      }},
+    { name: '③ 建設・製造業(中成長)', apply: () => {
+        const sc = state.scenarios[state.activeScenario];
+        Object.assign(sc, defaultScenario());
+        sc.subsidiary.netAssets = 8000;
+        sc.subsidiary.bookValue = 5500;
+        sc.subsidiary.annualProfit = 1200;
+        sc.subsidiary.growthRate = 4;
+        sc.subsidiary.companySize = 'medium_small';
+        sc.name = '建設・製造業(中成長)';
+      }},
+    { name: '④ 士業・サービス業', apply: () => {
+        const sc = state.scenarios[state.activeScenario];
+        Object.assign(sc, defaultScenario());
+        sc.subsidiary.netAssets = 4000;
+        sc.subsidiary.bookValue = 3000;
+        sc.subsidiary.annualProfit = 900;
+        sc.subsidiary.growthRate = 3;
+        sc.subsidiary.annualDividend = 150;
+        sc.name = '士業・サービス業';
+      }},
+    { name: '⑤ 資産管理会社型', apply: () => {
+        const sc = state.scenarios[state.activeScenario];
+        Object.assign(sc, defaultScenario());
+        sc.subsidiary.netAssets = 10000;
+        sc.subsidiary.bookValue = 5000;
+        sc.subsidiary.annualProfit = 400;
+        sc.subsidiary.growthRate = 2;
+        sc.holding.otherAssets = 1000;
+        sc.name = '資産管理会社型(含み益大)';
+      }},
+  ];
+  const choice = prompt('テンプレートを選択:\n\n' +
+    presets.map((p, i) => `${i + 1}. ${p.name}`).join('\n') +
+    '\n\n番号 (1-' + presets.length + '):');
+  const idx = parseInt(choice) - 1;
+  if (idx >= 0 && idx < presets.length) {
+    presets[idx].apply();
+    renderInputs();
+    renderAll();
+    scheduleSave();
+  }
+}
+
+// 初期化:保存済みデータがあれば復元
+const restored = loadState();
+renderInputs();
+syncChromeFromState();
+updateViews();
+renderAll();
+if (restored) {
+  showSaveStatus('saved');
+} else {
+  const el = document.getElementById('saveStatus');
+  if (el) el.textContent = '待機中';
+}
+</script>
+</body>
+</html>
