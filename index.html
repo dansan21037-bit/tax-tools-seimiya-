@@ -22,31 +22,64 @@
     background: #fff; border-bottom: 1px solid #e2e8f0;
     padding: 10px 16px;
   }
-  .hd-inner { max-width: 1280px; margin: 0 auto; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
-  /* ここを事務所名に差し替えてください（例: 〇〇税理士事務所）。実際の事務所名が未設定のため、
-     現状は控えめなプレースホルダ表示にしてあります。 */
-  .office-name { font-size: 15px; font-weight: 700; color: #94a3b8; letter-spacing: .02em; }
-  .site-title { font-size: 13px; color: #64748b; }
+  .hd-inner { max-width: 1280px; margin: 0 auto; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .hd-logo {
+    flex: 0 0 auto; width: 36px; height: 36px; border-radius: 9px;
+    background: #eff6ff; border: 1px solid #dbeafe;
+    display: flex; align-items: center; justify-content: center; font-size: 19px;
+  }
+  .hd-text { flex: 1 1 auto; min-width: 180px; }
+  .site-title { font-size: 15.5px; font-weight: 700; color: #1e293b; line-height: 1.3; }
+  .office-name { font-weight: 700; color: #1d4ed8; margin-right: 6px; }
+  .hd-sub { font-size: 11.5px; color: #64748b; line-height: 1.4; }
+  .hd-right { flex: 0 0 auto; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .badge-r8 {
+    font-size: 12px; font-weight: 700; color: #065f46; background: #d1fae5;
+    border: 1px solid #a7f3d0; padding: 4px 12px; border-radius: 999px; white-space: nowrap;
+  }
+  /* 文字サイズ切替（アプリ画面の文字を拡大表示する） */
+  .fs-wrap { display: flex; align-items: center; gap: 4px; }
+  .fs-label { font-size: 11px; color: #94a3b8; margin-right: 2px; white-space: nowrap; }
+  .fs-btn {
+    border: 1px solid #cbd5e1; background: #fff; color: #475569; cursor: pointer;
+    font-size: 12px; font-weight: 600; padding: 5px 10px; border-radius: 8px; white-space: nowrap;
+  }
+  .fs-btn.active { background: #1d4ed8; border-color: #1d4ed8; color: #fff; }
+  .fs-btn:hover:not(.active) { background: #eef2f7; }
 
-  /* タブ */
+  /* タブ（アイコン＋ラベルの2段・選択中は下線） */
   nav.tabs {
     flex: 0 0 auto;
-    display: flex; gap: 6px; flex-wrap: nowrap;
+    display: flex; gap: 2px; flex-wrap: nowrap;
     overflow-x: auto; -webkit-overflow-scrolling: touch;
     background: #fff; border-bottom: 1px solid #e2e8f0;
-    padding: 8px 12px; scrollbar-width: thin;
+    padding: 4px 10px 0; scrollbar-width: thin;
   }
   nav.tabs::-webkit-scrollbar { height: 6px; }
   nav.tabs::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
   .tab-btn {
     flex: 0 0 auto;
-    border: 1px solid #cbd5e1; background: #fff; border-radius: 10px; cursor: pointer;
-    padding: 9px 16px; font-size: 13.5px; font-weight: 600; color: #475569;
-    white-space: nowrap; display: inline-flex; align-items: center; gap: 6px;
+    border: 0; background: none; cursor: pointer;
+    display: inline-flex; flex-direction: column; align-items: center; gap: 2px;
+    padding: 7px 14px 9px; font-size: 12.5px; font-weight: 600; color: #64748b;
+    white-space: nowrap; border-bottom: 3px solid transparent; border-radius: 6px 6px 0 0;
   }
-  .tab-btn .ic { font-size: 15px; }
-  .tab-btn.active { background: #1d4ed8; border-color: #1d4ed8; color: #fff; }
-  .tab-btn:hover:not(.active) { background: #eef2f7; }
+  .tab-btn .ic { font-size: 17px; line-height: 1.2; }
+  .tab-btn.active { color: #1d4ed8; border-bottom-color: #1d4ed8; background: #f8fafc; }
+  .tab-btn:hover:not(.active) { background: #f1f5f9; color: #334155; }
+
+  /* 前提チップ（選択中アプリの計算前提を1行で示す） */
+  .chips {
+    flex: 0 0 auto; display: flex; gap: 6px; flex-wrap: nowrap; align-items: center;
+    overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none;
+    background: #f8fafc; border-bottom: 1px solid #e2e8f0; padding: 6px 12px;
+  }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip {
+    flex: 0 0 auto; font-size: 11px; color: #64748b; background: #fff;
+    border: 1px solid #e2e8f0; padding: 2px 10px; border-radius: 999px; white-space: nowrap;
+  }
+  .chip.lead { color: #1e40af; background: #eff6ff; border-color: #dbeafe; font-weight: 600; }
 
   /* 本体（iframe） */
   main {
@@ -66,9 +99,16 @@
   }
 
   @media (max-width: 700px) {
-    header { padding: 8px 12px; }
-    nav.tabs { padding: 6px 8px; }
-    .tab-btn { padding: 8px 12px; font-size: 12.5px; }
+    header { padding: 8px 10px; }
+    .hd-logo { width: 32px; height: 32px; font-size: 17px; }
+    .site-title { font-size: 14px; }
+    .hd-sub { display: none; }
+    .badge-r8 { font-size: 11px; padding: 3px 9px; }
+    .fs-label { display: none; }
+    nav.tabs { padding: 3px 6px 0; }
+    .tab-btn { padding: 6px 10px 8px; font-size: 11.5px; }
+    .tab-btn .ic { font-size: 15px; }
+    .chips { padding: 5px 8px; }
     footer { padding: 6px 10px; }
     footer p { font-size: 10.5px; }
   }
@@ -78,12 +118,24 @@
 
   <header>
     <div class="hd-inner">
-      <span class="office-name">事務所名</span>
-      <span class="site-title">税務シミュレーター集</span>
+      <div class="hd-logo">🧮</div>
+      <div class="hd-text">
+        <div class="site-title"><span class="office-name" id="officeName"></span>税務シミュレーター集</div>
+        <div class="hd-sub">5つの税務シミュレーターをタブで切り替えて使えます（概算の目安です）</div>
+      </div>
+      <div class="hd-right">
+        <div class="fs-wrap" role="group" aria-label="文字サイズ">
+          <span class="fs-label">文字サイズ</span>
+          <button type="button" class="fs-btn" data-fs="std" onclick="setFontSize('std')">標準</button>
+          <button type="button" class="fs-btn" data-fs="big" onclick="setFontSize('big')">大きめ</button>
+        </div>
+        <span class="badge-r8">令和8年度対応</span>
+      </div>
     </div>
   </header>
 
   <nav class="tabs" id="tabs"></nav>
+  <div class="chips" id="chips"></div>
 
   <main>
     <iframe id="appFrame" title="税務シミュレーター" src="apps/hojinnari-hikaku/index.html"></iframe>
@@ -100,17 +152,29 @@
 'use strict';
 /* ================================================================
    税務シミュレーター集 ホストページ
-   - 5アプリの定義（表示順・slug・タイトル・アイコンは固定）
+   - 5アプリの定義（表示順・slug・タイトル・アイコン・前提チップは固定）
    - iframe#appFrame の src を切り替えるだけの単純なタブ切替
+   - 文字サイズ「大きめ」はiframe内アプリをzoomで拡大（選択は保存される）
    ================================================================ */
+
+/* 事務所名はここに入れてください（例: '〇〇税理士事務所'）。
+   空のままならヘッダーには「税務シミュレーター集」だけが表示されます。 */
+var OFFICE_NAME = '';
+
 var APPS = [
-  { slug: 'hojinnari-hikaku', label: '法人成り比較',       icon: '🏢' },
-  { slug: 'yakuin',           label: '役員報酬・法人税',    icon: '👔' },
-  { slug: 'zeikin-shaho',     label: '個人の税金・社保',    icon: '💴' },
-  { slug: 'setsubi',          label: '設備投資 税制選択',   icon: '🏭' },
-  { slug: 'mochikabu',        label: '持株会社・相続対策',  icon: '🏛' }
+  { slug: 'hojinnari-hikaku', label: '法人成り比較',       icon: '🏢',
+    chips: ['令和8年度税制', '協会けんぽ・茨城（水戸市モデル）', '資本金100万円想定'] },
+  { slug: 'yakuin',           label: '役員報酬・法人税',    icon: '👔',
+    chips: ['令和8年度税制', '協会けんぽ47都道府県対応', '標準報酬の等級表で計算'] },
+  { slug: 'zeikin-shaho',     label: '個人の税金・社保',    icon: '💴',
+    chips: ['令和8年度税制', '全国概算（協会けんぽ平均）', '扶養の壁・社保改定に対応'] },
+  { slug: 'setsubi',          label: '設備投資 税制選択',   icon: '🏭',
+    chips: ['中小企業向け', '即時償却と税額控除の比較', '税率は画面で調整できます'] },
+  { slug: 'mochikabu',        label: '持株会社・相続対策',  icon: '🏛',
+    chips: ['相続税は現行制度（平成27年改正後）', '自社株評価は簡易方式', '参考試算'] }
 ];
 var DEFAULT_SLUG = APPS[0].slug;
+var FS_KEY = 'taxtools_fontsize';
 
 function esc(s) {
   return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -123,7 +187,18 @@ function renderTabs(activeSlug) {
   el.innerHTML = APPS.map(function (a) {
     return '<button type="button" class="tab-btn' + (a.slug === activeSlug ? ' active' : '') + '" ' +
       'data-slug="' + esc(a.slug) + '" onclick="setTab(\'' + esc(a.slug) + '\')">' +
-      '<span class="ic">' + a.icon + '</span>' + esc(a.label) + '</button>';
+      '<span class="ic">' + a.icon + '</span><span>' + esc(a.label) + '</span></button>';
+  }).join('');
+}
+
+function renderChips(activeSlug) {
+  var el = document.getElementById('chips');
+  var app = null;
+  for (var i = 0; i < APPS.length; i++) { if (APPS[i].slug === activeSlug) { app = APPS[i]; break; } }
+  if (!app || !app.chips || app.chips.length === 0) { el.style.display = 'none'; el.innerHTML = ''; return; }
+  el.style.display = '';
+  el.innerHTML = '<span class="chip lead">前提</span>' + app.chips.map(function (c) {
+    return '<span class="chip">' + esc(c) + '</span>';
   }).join('');
 }
 
@@ -135,9 +210,45 @@ function setTab(slug) {
   var nextSrc = 'apps/' + app.slug + '/index.html';
   if (frame.getAttribute('src') !== nextSrc) frame.setAttribute('src', nextSrc);
   renderTabs(app.slug);
+  renderChips(app.slug);
 }
 
+/* ---- 文字サイズ切替 ----
+   iframe内アプリのbodyにzoomを掛けて全体を拡大する（px指定の文字も大きくなる）。
+   同一オリジンで配信される前提（GitHub Pages / ローカルサーバー）。
+   file:// 直開き等でiframe内に触れない場合は静かに何もしない。 */
+function getFontSize() {
+  try { return localStorage.getItem(FS_KEY) === 'big' ? 'big' : 'std'; } catch (e) { return 'std'; }
+}
+function applyFontSizeToFrame() {
+  var mode = getFontSize();
+  var frame = document.getElementById('appFrame');
+  // スマホ幅では1.15だと数px横にはみ出すアプリがあるため控えめな1.1にする（実測: 375px幅で1.1なら収まる）
+  var zoom = (window.innerWidth <= 700) ? '1.1' : '1.15';
+  try {
+    var b = frame.contentDocument && frame.contentDocument.body;
+    if (b) b.style.zoom = (mode === 'big') ? zoom : '';
+  } catch (e) { /* クロスオリジン等では変更しない */ }
+}
+window.addEventListener('resize', applyFontSizeToFrame);
+function renderFontSizeButtons() {
+  var mode = getFontSize();
+  var btns = document.querySelectorAll('.fs-btn');
+  for (var i = 0; i < btns.length; i++) {
+    btns[i].className = 'fs-btn' + (btns[i].getAttribute('data-fs') === mode ? ' active' : '');
+  }
+}
+function setFontSize(mode) {
+  try { localStorage.setItem(FS_KEY, mode); } catch (e) { /* プライベートモード等 */ }
+  renderFontSizeButtons();
+  applyFontSizeToFrame();
+}
+
+document.getElementById('officeName').textContent = OFFICE_NAME ? OFFICE_NAME + '｜' : '';
+document.getElementById('appFrame').addEventListener('load', applyFontSizeToFrame);
 renderTabs(DEFAULT_SLUG);
+renderChips(DEFAULT_SLUG);
+renderFontSizeButtons();
 </script>
 </body>
 </html>

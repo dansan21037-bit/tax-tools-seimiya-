@@ -198,10 +198,22 @@
     input[type=range].rng::-moz-range-thumb{width:30px;height:30px}
   }
   @media print{ input[type=range].rng, .rng-hint{display:none!important} }
+  /* 印刷時だけ最上部に出す共通ヘッダー（作成日・免責）。画面では非表示 */
+  .print-header{display:none}
+  @media print{
+    body{background:#fff}
+    .print-header{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;
+      border-bottom:2px solid #334155;padding:6px 0;margin:0 0 10px;font-size:10.5px;color:#64748b}
+    .print-header .ph-title{font-weight:700;font-size:13px;color:#1e293b}
+  }
 </style>
 </head>
 <body>
 <div class="wrap">
+  <div class="print-header">
+    <span class="ph-title">個人の税金・社会保険シミュレーション（概算）</span>
+    <span>作成日 <span id="phDate"></span>｜概算値です。正式な判断は税理士にご確認ください</span>
+  </div>
   <header class="hero">
     <h1>💴 個人の税金・社会保険シミュレーター</h1>
     <p>月額の手取りと負担の内訳を可視化。会社員 ⇄ フリーランスの比較、年収の壁にも対応。</p>
@@ -1482,6 +1494,8 @@ function calcDependent(income, enrollThreshold){
    ========================================================= */
 const $ = s=>document.querySelector(s);
 const yen = n=>Math.round(n).toLocaleString('ja-JP')+'円';
+// 桁数の多い年額の読みやすさ用「（約○○万円）」。1万円未満は付けない
+const manYenNote = n=>{ const m=Math.round(n/10000); return m===0?'':'（約'+((m<0?'▲':'')+Math.abs(m).toLocaleString('ja-JP'))+'万円）'; };
 const man = n=>{
   const m = n/10000;
   return (Number.isInteger(m)? m : m.toFixed(1)) + '万円';
@@ -1523,7 +1537,7 @@ function socialBreakdown(r){
 
 function renderEmployee(r){
   $('#empTakeMonth').textContent = yen(r.takeHome/12);
-  $('#empTakeYear').textContent  = '年額 '+yen(r.takeHome);
+  $('#empTakeYear').textContent  = '年額 '+yen(r.takeHome)+manYenNote(r.takeHome);
   const deduct = r.tax + r.social;
   $('#empDeductMonth').textContent = yen(deduct/12);
   $('#empDeductYear').textContent  = '税＋社会保険 / 年 '+yen(deduct);
@@ -2061,6 +2075,10 @@ bind();
 update();
 initShaho();
 initTabs();
+(function(){ // 印刷ヘッダーの作成日
+  const el=document.getElementById('phDate');
+  if(el){ const d=new Date(); el.textContent=d.getFullYear()+'年'+(d.getMonth()+1)+'月'+d.getDate()+'日'; }
+})();
 initRangeSliders(); // 静的な数値欄（税金タブ）へのスライダー付与。二重付与は dataset.rngReady で防止
 window.addEventListener('resize', ()=>{ renderWallChart(); if(!$('#panelShaho').classList.contains('hide')) renderShaho(); });
 </script>

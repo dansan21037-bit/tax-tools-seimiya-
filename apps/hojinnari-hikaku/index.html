@@ -63,6 +63,18 @@
   .rescard .pdesc{font-size:11px;color:var(--sub);margin-bottom:12px;min-height:30px}
   .rescard .net{font-size:26px;font-weight:800;letter-spacing:-.5px}
   .rescard .netlabel{font-size:11px;color:var(--sub)}
+  .rescard .net-man{font-size:12px;color:#94a3b8;margin-top:-2px}
+  /* 個人の手取り／法人に残るお金の内訳（顧客モードでも表示） */
+  .rescard .netsplit{margin-top:8px;padding:7px 10px 8px;background:#f8fafc;border:1px solid var(--line);border-radius:9px}
+  .rescard .netsplit .ns-row{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:12px;padding:2px 0}
+  .rescard .netsplit .ns-l{color:var(--sub);font-weight:600;white-space:nowrap}
+  .rescard .netsplit .ns-v{font-variant-numeric:tabular-nums;font-weight:800}
+  .rescard .netsplit .kojin .ns-v{color:#059669}
+  .rescard .netsplit .houjin .ns-v{color:#0369a1}
+  .rescard .netsplit .ns-none{color:#94a3b8;font-weight:600;font-size:11px}
+  .rescard .netsplit .ns-bar{display:flex;height:7px;border-radius:99px;overflow:hidden;margin-top:5px;background:#e2e8f0}
+  .rescard .netsplit .ns-bar .sk{background:#10b981}
+  .rescard .netsplit .ns-bar .sh{background:#38bdf8}
   .rescard .diff{font-size:12px;font-weight:700;margin-top:6px;padding:4px 8px;border-radius:6px;display:inline-block}
   .diff.plus{background:#ecfdf5;color:#059669} .diff.minus{background:#fef2f2;color:#dc2626}
   .diff.base{background:#f3f4f6;color:#6b7280}
@@ -125,12 +137,17 @@
   .sharebox{background:#f0f9ff;border:1px solid #bae6fd;border-radius:10px;padding:14px;margin-top:10px}
   .sharebox .surl{width:100%;font-size:12px;padding:8px;border:1px solid var(--line);border-radius:6px;background:#fff;margin-top:8px}
   .btn.line{background:#06c755;color:#fff}
+  /* 印刷時だけ最上部に出す共通ヘッダー（事務所名・作成日・免責）。画面では非表示 */
+  .print-header{display:none}
   @media print{
     header .modewrap,.tabs,.actions,.no-print{display:none!important}
     .panel{display:block!important}
     body{background:#fff;font-size:12px}
     .card{break-inside:avoid;box-shadow:none}
     .rescards{break-inside:avoid}
+    .print-header{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;
+      border-bottom:2px solid #334155;padding:0 0 6px;margin:0 0 12px;font-size:10.5px;color:#64748b}
+    .print-header .ph-title{font-weight:700;font-size:13px;color:#1e293b}
   }
 
   /* スライダー入力（iPad・スマホ向け）*/
@@ -151,9 +168,47 @@
     input[type=range].rng::-moz-range-thumb{width:30px;height:30px}
   }
   @media print{ input[type=range].rng, .rng-hint{display:none!important} }
+
+  /* 入力しながら結果を確認できるライブ表示（入力タブ下部に貼り付き） */
+  .livebar{position:sticky;bottom:0;z-index:20;margin-top:14px;
+    background:rgba(255,255,255,.97);backdrop-filter:blur(6px);
+    border:1px solid var(--line);border-top:3px solid var(--c1);
+    border-radius:12px 12px 0 0;padding:10px 14px 12px;
+    box-shadow:0 -4px 16px rgba(15,23,42,.10)}
+  .livebar .lb-title{font-size:11.5px;font-weight:700;color:var(--sub);margin-bottom:7px;
+    display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+  .livebar .lb-note{font-weight:400;font-size:10.5px;color:#94a3b8}
+  .livebar .lb-items{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+  .livebar .lb-item{border:1px solid var(--line);border-radius:9px;padding:7px 9px;
+    display:flex;flex-direction:column;gap:1px;background:#fff;transition:.15s}
+  .livebar .lb-item .lb-lbl{font-size:10.5px;color:var(--sub);font-weight:600;white-space:nowrap}
+  .livebar .lb-item b{font-size:15px;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+  .livebar .lb-item .lb-split{font-size:9.5px;color:#64748b;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .livebar .lb-item.p1{border-left:3px solid var(--c1)} .livebar .lb-item.p1 b{color:var(--c1)}
+  .livebar .lb-item.p2{border-left:3px solid var(--c2)} .livebar .lb-item.p2 b{color:var(--c2)}
+  .livebar .lb-item.p3{border-left:3px solid var(--c3)} .livebar .lb-item.p3 b{color:var(--c3)}
+  .livebar .lb-item.best{box-shadow:0 0 0 2px var(--best) inset;background:#fffbeb}
+  .livebar .lb-best{font-size:11.5px;font-weight:700;color:#065f46;margin-top:7px;text-align:center;min-height:17px}
+  /* スマホでは画面を占有しすぎないよう3列のまま圧縮する（縦積みにすると高さを取りすぎる） */
+  @media(max-width:720px){
+    .livebar{padding:6px 8px 8px;border-radius:10px 10px 0 0}
+    .livebar .lb-title{font-size:10.5px;margin-bottom:5px}
+    .livebar .lb-note{display:none}
+    .livebar .lb-items{gap:5px}
+    .livebar .lb-item{padding:5px 6px;border-left-width:3px}
+    .livebar .lb-item .lb-lbl{font-size:9.5px}
+    .livebar .lb-item b{font-size:12.5px;letter-spacing:-.04em}
+    .livebar .lb-item .lb-split{font-size:8.5px;letter-spacing:-.03em}
+    .livebar .lb-best{font-size:10.5px;margin-top:5px;min-height:15px;line-height:1.35}
+  }
+  @media print{ .livebar{display:none!important} }
 </style>
 </head>
 <body class="pro">
+<div class="print-header">
+  <span class="ph-title"><span id="phOffice"></span>法人成り 比較シミュレーション（概算）</span>
+  <span>作成日 <span id="phDate"></span>｜概算値です。正式な判断は税理士にご確認ください</span>
+</div>
 <header>
   <div>
     <h1>法人成り 比較シミュレーション</h1>
@@ -350,6 +405,17 @@
     <div class="actions no-print">
       <button class="btn" onclick="calcAll()">▶ 計算して比較結果を見る</button>
       <button class="btn sec" onclick="window.print()">🖨 印刷 / PDF出力</button>
+    </div>
+
+    <!-- 入力しながら結果を確認できるライブ表示（入力タブの下部に固定） -->
+    <div class="livebar no-print" id="liveBar">
+      <div class="lb-title">入力中の世帯手取り<span class="lb-note">数値やバーを動かすと即座に更新されます</span></div>
+      <div class="lb-items">
+        <div class="lb-item p1"><span class="lb-lbl">① 個人のみ</span><b id="lb1">—</b><span class="lb-split" id="lbs1"></span></div>
+        <div class="lb-item p2"><span class="lb-lbl">② 個人＋法人</span><b id="lb2">—</b><span class="lb-split" id="lbs2"></span></div>
+        <div class="lb-item p3"><span class="lb-lbl">③ 法人全部</span><b id="lb3">—</b><span class="lb-split" id="lbs3"></span></div>
+      </div>
+      <div class="lb-best" id="lbBest"></div>
     </div>
   </div>
 
@@ -1234,6 +1300,8 @@ const GYOUSYU = [
 /* ==== TAXCORE:END ==== */
 
 const yen = n => Math.round(n).toLocaleString('ja-JP')+"円";
+// 桁数の多い金額の読みやすさ用「約○○万円」表記。1万円未満は意味が薄いので空を返す
+const manYen = n => { const m=Math.round(n/10000); if(m===0) return ''; return (m<0?'▲':'')+'約'+Math.abs(m).toLocaleString('ja-JP')+'万円'; };
 const man = n => (Math.round(n/10000)).toLocaleString('ja-JP')+"万円";
 
 // 給与所得控除・給与所得・所得税の基礎控除・所得税額は TAXCORE に置き換え済み。
@@ -1698,7 +1766,7 @@ function calcAll(){
   html+=`<div class="card client-only big-lead">
     <div class="l1">3つのパターンを比較した結果</div>
     <div class="l2"><span class="hl">${results[bestIdx].label}</span> が最も手元に残ります <span style="font-size:13px;font-weight:700;color:#7c3aed;background:#f5f3ff;padding:3px 10px;border-radius:999px;vertical-align:2px">${judge.word}</span></div>
-    <div class="l1">現状（①個人のみ）と比べて 年間 <b style="color:#059669;font-size:18px">${diffFrom1>0?'＋'+yen(diffFrom1):yen(diffFrom1)}</b></div>
+    <div class="l1">現状（①個人のみ）と比べて 年間 <b style="color:${diffFrom1>=0?'#059669':'#dc2626'};font-size:18px">${diffFrom1>0?'＋'+yen(diffFrom1):yen(diffFrom1)}</b>${manYen(diffFrom1)?`<span style="color:#94a3b8;font-size:12px">（${diffFrom1>0?'＋':''}${manYen(diffFrom1)}）</span>`:''}</div>
     ${judge.note?`<div class="hint" style="margin-top:6px">${judge.note}</div>`:''}
   </div>`;
 
@@ -1712,16 +1780,29 @@ function calcAll(){
       ${r.net===maxNet?'<div class="crown">👑 最有利</div>':''}
       <div class="ptitle">${r.label}</div>
       <div class="pdesc">${r.desc}</div>
-      <div class="netlabel">世帯の手取り（個人可処分＋法人留保）</div>
+      <div class="netlabel">世帯の手取り（個人＋法人の合計）</div>
       <div class="net">${yen(r.net)}</div>
+      ${manYen(r.net)?`<div class="net-man">${manYen(r.net)}</div>`:''}
       ${diffHtml}
+      ${(()=>{ // 個人の手取りと法人に残るお金の内訳（両モード共通で表示）
+        const kojin=r.net-r.houjinNokori;
+        const houjinCell = i===0 ? '<span class="ns-none">—（法人なし）</span>' : `<span class="ns-v">${yen(r.houjinNokori)}</span>`;
+        let bar='';
+        if(i!==0 && r.houjinNokori>=0 && kojin>=0 && (kojin+r.houjinNokori)>0){
+          const pk=kojin/(kojin+r.houjinNokori)*100;
+          bar=`<div class="ns-bar"><div class="sk" style="width:${pk}%"></div><div class="sh" style="width:${100-pk}%"></div></div>`;
+        }
+        return `<div class="netsplit">
+          <div class="ns-row kojin"><span class="ns-l">👤 個人の手取り</span><span class="ns-v">${yen(kojin)}</span></div>
+          <div class="ns-row houjin"><span class="ns-l">🏢 法人に残るお金</span>${houjinCell}</div>
+          ${bar}
+        </div>`; })()}
       <div class="breakdown">
         <div class="brow net"><span class="bl">🟢 手取り</span><span class="bv">${yen(r.net)}</span></div>
         <div class="brow tax"><span class="bl">🔴 税金</span><span class="bv">${yen(r.tax)}</span></div>
         <div class="brow sha"><span class="bl">🟠 社会保険</span><span class="bv">${yen(r.sha)}</span></div>
         ${(()=>{const t=r.tax+r.sha+r.net;const p=v=>t>0?(v/t*100):0;return `<div class="miniratio"><div class="seg-net" style="width:${p(r.net)}%"></div><div class="seg-tax" style="width:${p(r.tax)}%"></div><div class="seg-sha" style="width:${p(r.sha)}%"></div></div>`;})()}
-        <div class="row pro-only" style="margin-top:8px"><span>うち法人留保</span><span>${yen(r.houjinNokori)}</span></div>
-        <div class="row pro-only"><span>従業員の会社負担</span><span>${yen(r.empBurden)}</span></div>
+        <div class="row pro-only" style="margin-top:8px"><span>従業員の会社負担</span><span>${yen(r.empBurden)}</span></div>
       </div>
     </div>`;
   });
@@ -1769,6 +1850,7 @@ function calcAll(){
   });
   html+=`<tr class="total"><td>社会保険 合計</td><td>${yen(r1.sha)}</td><td>${yen(r2.sha)}</td><td>${yen(r3.sha)}</td></tr>`;
   html+=`<tr class="group"><td colspan="4">■ 手取り</td></tr>`;
+  html+=`<tr><td>個人の手取り（可処分）</td><td>${yen(r1.net-r1.houjinNokori)}</td><td>${yen(r2.net-r2.houjinNokori)}</td><td>${yen(r3.net-r3.houjinNokori)}</td></tr>`;
   html+=`<tr><td>法人の税引後利益（留保）</td><td>${yen(r1.houjinNokori)}</td><td>${yen(r2.houjinNokori)}</td><td>${yen(r3.houjinNokori)}</td></tr>`;
   html+=`<tr class="net"><td>世帯トータル手取り</td><td>${yen(r1.net)}</td><td>${yen(r2.net)}</td><td>${yen(r3.net)}</td></tr>`;
   html+=`</tbody></table></div>`;
@@ -1792,6 +1874,60 @@ function calcAll(){
   document.getElementById('resultBody').innerHTML=html;
 }
 function modeName(m){return {menzei:'免税',kani:'簡易課税',honsoku:'本則課税',niwari:'2割特例'}[m]||m;}
+
+/* ============================================================
+   入力しながら結果を確認できるライブ表示
+   ・入力欄やスライダーを動かすと、3パターンの世帯手取りだけを即座に再計算して表示する
+   ・重いHTML描画（calcAll）は行わないため、スライダーを素早く動かしても軽い
+   ・「▶ 計算して比較結果を見る」ボタンと「③ 比較結果」タブの動作は従来どおり変更なし
+   ============================================================ */
+function updateLiveBar(){
+  var e1=document.getElementById('lb1');
+  if(!e1) return; // 要素が無い環境（テスト等）では何もしない
+  try{
+    var inp=readInput();
+    var rs=[calcPattern1(inp), calcPattern2(inp), calcPattern3(inp)];
+    var max=Math.max(rs[0].net, rs[1].net, rs[2].net);
+    var ids=['lb1','lb2','lb3'];
+    // 万円単位の短い表記（マイナスは会計慣行の▲）。内訳の小行はスマホ幅に収めるため区切りカンマなし
+    var fmtMan=function(v){ var m=Math.round(v/10000); return (m<0?'▲'+(-m):m)+'万'; };
+    for(var i=0;i<3;i++){
+      var el=document.getElementById(ids[i]);
+      if(el){
+        el.textContent=yen(rs[i].net);
+        var box=el.parentElement;
+        if(box) box.classList.toggle('best', rs[i].net===max);
+      }
+      var sp=document.getElementById('lbs'+(i+1));
+      if(sp){
+        var kojin=rs[i].net-rs[i].houjinNokori;
+        sp.textContent = i===0 ? '個人'+fmtMan(kojin)
+          : '個人'+fmtMan(kojin)+'＋法人'+fmtMan(rs[i].houjinNokori);
+      }
+    }
+    var best=document.getElementById('lbBest');
+    if(best){
+      var idx=rs.findIndex(function(r){return r.net===max;});
+      var sorted=rs.slice().sort(function(a,b){return b.net-a.net;});
+      var j=judgeWording(sorted[0].net-sorted[1].net);
+      var d=max-rs[0].net;
+      best.textContent='👑 '+rs[idx].label+' が最有利（'+j.word+'）'
+        + (idx===0 ? '' : '　①比 '+(d>=0?'＋':'')+yen(d));
+    }
+  }catch(err){ /* 入力途中の不正値などは無視して次の入力を待つ */ }
+}
+/* 入力のたびに毎回計算せず、画面の描画タイミングに合わせて1回にまとめる（スライダーを高速に動かしても重くならない）。
+   requestAnimationFrame は「タブが非表示のあいだ発火しない」ため、それだけに頼ると
+   更新待ちフラグが立ちっぱなしになり以後の更新が止まる。setTimeout の保険を併走させ、
+   先に動いたほうが実行し、もう一方はフラグを見て何もしない形にしている。 */
+var _liveQueued=false;
+function scheduleLiveBar(){
+  if(_liveQueued) return;
+  _liveQueued=true;
+  var run=function(){ if(!_liveQueued) return; _liveQueued=false; updateLiveBar(); };
+  if(typeof requestAnimationFrame==='function') requestAnimationFrame(run);
+  setTimeout(run,120);
+}
 // 最有利パターンと次点との差額から「ほぼ互角／やや有利／有利／明確に有利」を判定
 function judgeWording(diff){
   if(diff<30000) return {word:'ほぼ互角', note:'差はわずかです。手間や事務負担など金額以外も考慮を。'};
@@ -1974,6 +2110,28 @@ window.addEventListener('DOMContentLoaded',()=>{
   const h=location.hash||'';
   if(h.indexOf('#d=')===0){const s=decodeState(decodeURIComponent(h.slice(3)));if(s){applyState(s);enterViewMode();}}
   initRangeSliders();
+  // 入力タブ内のどの入力が変わってもライブ表示を更新する（イベント委任なので
+  // 後から要素が増えても配線し直す必要がない）。既存の計算・描画には手を加えていない。
+  const panelInput=document.getElementById('panel-input');
+  if(panelInput){
+    panelInput.addEventListener('input', scheduleLiveBar);
+    panelInput.addEventListener('change', scheduleLiveBar);
+  }
+  // 「② 税率・前提設定」タブで料率を変えたときもライブ表示に反映させる
+  const panelSettings=document.getElementById('panel-settings');
+  if(panelSettings) panelSettings.addEventListener('change', scheduleLiveBar);
+  updateLiveBar(); // 初期表示
+
+  // 印刷ヘッダー: 作成日と（入力があれば）事務所名を反映
+  const phD=document.getElementById('phDate');
+  if(phD){ const d=new Date(); phD.textContent=d.getFullYear()+'年'+(d.getMonth()+1)+'月'+d.getDate()+'日'; }
+  const officeInput=document.getElementById('office_name');
+  const syncPhOffice=function(){
+    const el=document.getElementById('phOffice');
+    if(el) el.textContent=(officeInput&&officeInput.value.trim())?officeInput.value.trim()+'　':'';
+  };
+  syncPhOffice();
+  if(officeInput) officeInput.addEventListener('input', syncPhOffice);
 });
 </script>
 </body>

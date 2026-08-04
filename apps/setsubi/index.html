@@ -92,6 +92,7 @@
   .win-label { font-size: 28px; font-weight: 800; }
   .win-label.blue { color: var(--blue-text); } .win-label.green { color: var(--green-text); } .win-label.slate { color: var(--slate-700); }
   .diff { font-size: 14px; color: var(--slate-600); }
+  .man-note { font-size: 12px; color: var(--slate-500); font-weight: 400; }
   .diff b { font-size: 21px; font-weight: 800; color: var(--slate-900); }
 
   .bars { margin-top: 20px; display: flex; flex-direction: column; gap: 12px; }
@@ -377,6 +378,8 @@
   const fmtYen = (v) => yenFmt.format(Math.round(safe(v)));
   const fmtThousand = (v) => Math.round(safe(v) / 1000).toLocaleString("ja-JP") + "千円";
   const formatAmount = (v, unit) => (unit === "thousand" ? fmtThousand(v) : fmtYen(v));
+  // 桁数の多い金額の読みやすさ用「（約○○万円）」。1万円未満は付けない
+  const manNote = (v) => { const m = Math.round(safe(v) / 10000); return m === 0 ? "" : '<span class="man-note">（約' + Math.abs(m).toLocaleString("ja-JP") + '万円）</span>'; };
   const fmtYenText = (v) => Math.round(safe(v)).toLocaleString("ja-JP") + "円";
   const fmtPct = (r) => (safe(r) * 100).toFixed(1) + "％";
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -619,7 +622,7 @@
     const warns = j.warningMessages.map((m) => '<div class="warn break-avoid"><span aria-hidden>⚠</span><span>' + esc(m) + "</span></div>").join("");
 
     const diffHtml = w === "same" ? '<div class="diff">差額はほぼありません</div>'
-      : '<div class="diff">総額の差 <b class="tnum">' + fa(j.advantageAmount) + "</b></div>";
+      : '<div class="diff">総額の差 <b class="tnum">' + fa(j.advantageAmount) + "</b>" + manNote(j.advantageAmount) + "</div>";
     const bar = (name, color, amount, pct, isWin) =>
       '<div class="bar-row break-avoid"><div class="bar-head"><span class="bar-label"><span class="dot ' + color + '"></span>' + name +
       (isWin ? ' <span class="tag-win">✓ 有利</span>' : "") + '</span><span class="bar-amount tnum">' + fa(amount) + "</span></div>" +

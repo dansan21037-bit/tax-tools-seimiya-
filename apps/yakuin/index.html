@@ -182,6 +182,8 @@ h2 {
 }
 .scenario.optimal .takehome-total .amount { color: #22543d; }
 .takehome-total .yen { font-size: 13px; font-weight: 600; margin-left: 2px; }
+.takehome-total .amount-man { font-size: 11.5px; color: #718096; margin-top: 1px; }
+body.mode-customer .takehome-total .amount-man { font-size: 13px; }
 
 .diff-from-baseline {
   text-align: center; padding: 8px; margin-bottom: 10px;
@@ -552,6 +554,10 @@ input[type=range].rng:disabled{opacity:.35;cursor:not-allowed}
   <button class="print-btn" id="printBtn" style="margin-left:auto">🖨 印刷 / PDF保存</button>
 </div>
 <div class="print-header">
+  <div class="row" style="justify-content:space-between;border-bottom:1px solid #cbd5e0;padding-bottom:5px;margin-bottom:6px">
+    <div style="flex:none"><b>役員報酬シミュレーション（概算）</b></div>
+    <div style="flex:none;color:#718096;font-size:10.5px">概算値です。正式な判断は税理士にご確認ください</div>
+  </div>
   <div class="row">
     <div><label>顧客名:</label> <span class="line" id="printClientName"></span></div>
     <div><label>作成日:</label> <span class="line" id="printClientDate"></span></div>
@@ -2155,6 +2161,7 @@ function renderScenario(idx, r, isOptimal, baseline, common) {
     <div class="takehome-total">
       <div class="label">${totalLabel}</div>
       <div class="amount" style="color:${totalColor}">${fmtYen(totalDisplayValue)}<span class="yen">円</span></div>
+      ${Math.abs(totalDisplayValue)>=10000 ? `<div class="amount-man">約${fmtMan(totalDisplayValue)}円</div>` : ''}
     </div>
     ${diffHtml}
     ${pensionHtml}
